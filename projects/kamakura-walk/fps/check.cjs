@@ -21,6 +21,9 @@ try{
  if(i===1){await p.keyboard.down('v');await snap('reports/map');await p.keyboard.up('v')}
  await p.keyboard.press('Escape');await p.click('#back')
  }
+ await p.selectOption('#mode','conquest');await p.click('#deploy');await p.waitForTimeout(700)
+ const conquest=await get();assert.equal(conquest.players.length,20);assert.equal(conquest.points.length,7)
+ await snap('reports/conquest')
  assert.equal(errors.length,0);console.log('PASS')
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

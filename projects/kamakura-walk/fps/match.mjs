@@ -39,7 +39,7 @@ export function capture(m,dt){
 }
 export function createMatch(map,team,loadout,emit=()=>{},random=Math.random){
  const sector=loadout.mode==='conquest'?conquest:sectors[loadout.sector??0],difficulty=difficulties[loadout.difficulty??1]
- const m={sector,order:-1,scan:0,scanCd:0,points:sector.points.map((o,i)=>({...o,key:i?"B":"A",owner:1,value:0,count:[0,0]})),time:ROUND,hold:0,winner:null,players:[],emit,clouds:[],grenades:[]}
+ const m={sector,order:-1,scan:0,scanCd:0,points:sector.points.map((o,i)=>({...o,key:String.fromCharCode(65+i),owner:1,value:0,count:[0,0]})),time:ROUND,hold:0,winner:null,players:[],emit,clouds:[],grenades:[]}
  const players=m.players
  function spawn(p,first=false){
   const i=p.id%10,def=p.team===1

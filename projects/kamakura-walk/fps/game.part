@@ -10,8 +10,17 @@ let hurt=0,from=0,marker=0,confirmed=false,notices=[],feed=[],hurtTime=0
 let team=0,loadout={weapon:0,grenade:0,kit:0}
 const map=arena(blocks)
 sectors.forEach(o=>$('zone').add(new Option(o.key+'　'+o.name,o.key)))
-$('zone').onchange=()=>{const op=sectors[$('zone').selectedIndex];document.querySelector('.location b').textContent=op.place;$('zone').title=op.brief}
-$('zone').onchange()
+const updateCampaign=()=>{
+ const full=$('mode').value==='conquest'
+ $('zone').disabled=full
+ const op=full?conquest:sectors[$('zone').selectedIndex]
+ document.querySelector('.location b').textContent=op.place
+ $('zone').title=op.brief
+ $('mode').title=op.brief
+}
+$('mode').onchange=updateCampaign
+$('zone').onchange=updateCampaign
+$('mode').onchange()
 const samples=[]
 async function audioBank(){
  if(!audio||samples[0])return
@@ -221,9 +230,10 @@ function play(){
  el.requestPointerLock?.()?.catch(()=>{if(state==='playing')note('移动鼠标即可环顾，点击画面可重试锁定')})
 }
 function deploy(){
- loadout.sector=$('zone').selectedIndex;loadout.difficulty=$('level').selectedIndex;loadout.spawn=$('spawnPick').selectedIndex
- allCircles.forEach((list,i)=>list.forEach(o=>o.ring.visible=i===loadout.sector))
- circles=allCircles[loadout.sector].map(o=>o.material)
+ loadout.mode=$('mode').value;loadout.sector=$('zone').selectedIndex;loadout.difficulty=$('level').selectedIndex;loadout.spawn=$('spawnPick').selectedIndex
+ const activeSet=loadout.mode==='conquest'?sectors.length:loadout.sector
+ allCircles.forEach((list,i)=>list.forEach(o=>o.ring.visible=i===activeSet))
+ circles=allCircles[activeSet].map(o=>o.material)
  now=0;notices=[];feed=[];hurtTime=-10;marker=0
  for(const e of effects)clearObject(e.obj)
  effects.length=0

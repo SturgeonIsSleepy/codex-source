@@ -106,14 +106,24 @@ export function paint(a,{match:m,map,cam,yaw,ads,marker,confirmed,hurt,from,hurt
  const time=Math.ceil(m.time)
  rect(X-174,23,348,48)
  text(two(Math.floor(time/60))+':'+two(time%60),X,47,25,time<45?'#ffac86':white)
- m.points.forEach((o,i)=>{
-  const x=X+(i?111:-111)
-  text(o.key,x-32,45,23,colors[o.owner])
-  text(o.name,x+14,45,12)
-  rect(x-53,67,106,4,colors[1]);rect(x-53,67,106*o.value,4,colors[0])
- })
- const label=m.hold?'双点控制　'+Math.ceil(HOLD-m.hold)+' s':team?'守住据点或夺回失地':'同时控制两点 10 秒'
- rect(X-112,75,224,31);text(label,X,91,14,m.hold?colors[0]:white)
+ if(m.points.length<=2){
+  m.points.forEach((o,i)=>{
+   const x=X+(i?111:-111)
+   text(o.key,x-32,45,23,colors[o.owner])
+   text(o.name,x+14,45,12)
+   rect(x-53,67,106,4,colors[1]);rect(x-53,67,106*o.value,4,colors[0])
+  })
+ }else{
+  const gap=Math.min(71,(w-120)/m.points.length),start=X-gap*(m.points.length-1)/2
+  text('全境征服　'+m.points.filter(o=>o.owner===0).length+'/'+m.points.length,X,30,13,colors[team])
+  m.points.forEach((o,i)=>{
+   const x=start+i*gap
+   text(o.key,x,46,15,colors[o.owner])
+   rect(x-gap*.39,61,gap*.78,4,colors[1]);rect(x-gap*.39,61,gap*.78*o.value,4,colors[0])
+  })
+ }
+ const label=m.hold?'全线控制　'+Math.ceil(HOLD-m.hold)+' s':team?'守住当前战线或夺回失地':'推进并保持多数据点'
+ rect(X-152,75,304,31);text(label,X,91,14,m.hold?colors[0]:white)
  // North is uphill. The map covers the entire active arena.
  const full=keys.KeyV,scale=full?Math.min((w-65)/412,(h-170)/133):small?1.43:2.18
  const mw=full?412*scale:110*scale,mh=full?133*scale:55*scale,mx=full?X-mw/2:margin,my=full?Y-mh/2:h-margin-mh
