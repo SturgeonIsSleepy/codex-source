@@ -1,0 +1,217 @@
+
+// stone joints, Japanese jasmine and weeds in curb seams
+seed=180
+for(let side of [-1,1])for(let n=0;n<33;n++){
+ let z=R(3.4,42)
+ if(side<0&&z>11.82&&z<24.91)continue
+ let y=hill(z),len=min(R(.38,1.7),.68+rand()*1.8)
+ let path=t=>{
+ let h=3.32-t*len
+ let dz=z+sin(n+t*4.7)*.149+t*.17
+ return [(side<0?-3.839-.268*h:5.258)-side*.063,y+h-(side===1?2.19:0),dz]
+ }
+ if(side===1&&len>.91)continue
+ for(let j=0;j<26;j++){
+ let p=path(j/26),q=path((j+1)/26)
+ rod(p,q,.0048,0x4c4d27)
+ let a=j%2===1?1:-1
+ add(sprigCard,p[0]-.049*side,p[1]-.01,p[2]+.082*a,.217,.298,1,pick([0x86a65d,0xa3c364,0xabb469,0xa3be79]),leaf,R(-1.21,.28),-side*PI/2+R(-.68,.68),a*.89)
+ }}
+for(let i=0;i<92;i++){
+ let z=R(2.78,39)
+ if(z>12&&z<24)continue
+ bush(-3.876,hill(z)-.063,z,R(.047,.173),R(.08,.31),6)
+}
+flush('つる草と石積み')
+// Garden walls at the junction; follow pavement grades
+function planterLine(d0,d1,z0,z1,at,h=.62){
+ let n=Math.ceil(Math.hypot(d1-d0,z1-z0)/.75),a=atan2(z1-z0,d1-d0)
+ for(let j=0;j<n;j++){
+ let t=(j+.5)/n,d=lerp(d0,d1,t),z=lerp(z0,z1,t)
+ let w=Math.hypot(d1-d0,z1-z0)/n
+ B(-d,at(d,z)+.48*h-.15,z,w-.014,h+.32,.3,0xbdbbb0,aged,0,a)
+ B(-d,at(d,z)+h+.025,z,w-.007,.082,.356,0xa9a69d,stone,0,a)
+ bush(-d,at(d,z)+h+.163,z,R(.39,.629),R(.48,.978),19)
+ }}
+planterLine(5.24,14.49,12.066,13.159,roadBottom,.613)
+planterLine(5.23,13.7,24.15,24.32,roadBottom,1.06)
+planterLine(26.73,35.45,25.69,26.09,roadBottom,.716)
+for(let i=0;i<320;i++){
+ let d=R(47,220)
+ if(abs(d-stairD)<4.35)continue
+ let z=lowerLand(d)+.19
+ bush(-d,lowY(d)+1.71,z,R(.41,.97),R(.36,1.19),11)
+ if(i%3===0)for(let k=0;k<6;k++)add(sprigCard,-d,lowY(d)+1.49-k*.134,z-.28,.58,.614,1,0xb4c392,leaf,-.38,PI+rand()*.53,.62*k)
+}
+for(let s of [-1,1])for(let i=0;i<26;i++){
+ let z=R(land0+.46,land1-.63)
+ let y=stairY(z,true)
+ let x=-stairD+s*R(1.979,2.667)
+ bush(x,y+.218,z,R(.51,.987),R(.63,1.334),27)
+ if(i%6===1)tree(x+s*1.91,y-1.1,z,R(3.9,6.8))
+}
+for(let j=0;j<8;j++){
+ let d=153.9+j*3.26,z=upperSea(d)-2.24
+ tree(-d,highY(d)-.45,z,R(3.6,7.2))
+}
+for(let i=0;i<47;i++){
+ let d=R(26,223)
+ if(abs(d-stairD)<4)continue
+ let z=lowerSea(d)-.44
+ if(i%2===0)z=upperLand(d)+.529
+ let y=i%2===0?roadTop(d,z):roadBottom(d,z)
+ for(let j=0;j<5;j++)bush(-d+.187*j,y+.21,z,.27,.36,12)
+}
+flush('緑の階段・生垣')
+for(let [d,z,y,dir] of [[79,13.46,lowY(79),.05],[61.79,34.4,highY(61.79),2.58],[147.6,14.3,lowY(147.6),-.19]]){
+ B(-d,y+.062,z,5.4,.161,6.46,0xb3b1ab,stone)
+ prop(d===79?'japanese-kei-truck':'blue-minivan',d===79?3.482:4.489,-d,y+.137,z,dir,'z')
+ blob(-d,y+.14,z,3.389,5.851)
+ for(let x of [-1.58,1.58])B(-d+x,y+.152,z,.099,.014,5.293,white)
+}
+// Local bus mirrors, water meters and roadside services
+for(let d of [27,48,84,101,128,169,201])for(let upper of [false,true]){
+ if(upper&&d<49)continue
+ let s=upper?1:-1,Z=upper?upperLand:lowerSea,Y=upper?roadTop:roadBottom
+ let z=Z(d)+s*.243,y=Y(d,z)
+ let x=-d
+ B(x,y+.189,z,.886,.448,.463,0x848079,aged)
+ B(x,y+.776,z,.756,.729,.364,0x879699,metal)
+ for(let j of [-1,1]){
+ B(x+.188*j,y+.786,z-s*.196,.341,.687,.046,0x8d989a,metal)
+ B(x+.186*j,y+.884,z-s*.228,.211,.151,.033,0x2c3838,glass)
+ D(x+.167*j,y+.669,z-s*.216,.038,.046,iron,metal,PI/2)
+ }
+ for(let j=0;j<4;j++)B(x,y+.51+.034*j,z-s*.232,.59,.012,.027,0x52524a)
+ stop(x,z,.853,.474)
+}
+for(let d of [29,62,106,158,192]){
+ let z=lowerLand(d)-.054,y=lowY(d)
+ D(-d,y+1.214,z,.033,2.58,0xc4c4b8)
+ D(-d,y+2.381,z,.304,.051,0xd34928,enamel,0,PI/2)
+ D(-d+.037,y+2.381,z,.241,.02,0x1b4f80,enamel,0,PI/2)
+ B(-d+.054,y+2.381,z,.024,.058,.532,red,plain,.764)
+ stop(-d,z,.079,.079)
+}
+flush('路地の設備')
+
+// The station approach runs inland of the rail. Entrance ramp and roof trusses.
+function approachHeight(x,z){
+ const t=T.MathUtils.smoothstep(x,5.33,11.8)
+ return lerp(hill(z)+.123,.118,t)
+}
+const accessZ=x=>4.38+1.103*T.MathUtils.smoothstep(x,6,13)
+ribbon('駅前道',5.346,78,x=>[1,-1].map(s=>{
+ let z=accessZ(x)+s*(1.023+1.612*T.MathUtils.smoothstep(x,5.36,12))
+ return [x,approachHeight(x,z),z]
+}),road,0xafadae,.218)
+for(let x=11.5;x<77.92;x+=1.15){
+ if(battle&&accessGaps.some(v=>abs(v-x-.56)<2))continue
+ B(x,.117,2.92,1.14,.164,.18,white,stone)
+ B(x,.642,2.861,.075,1.23,.071,0xc7c3ad,metal)
+ for(let k=0;k<9;k++)B(x+.127*k,.644,2.861,.023,1.081,.024,0xbfbfae,metal)
+ for(let y of [.28,1.179])B(x+.553,y,2.869,1.18,.069,.056,0xc4c1b0,metal)
+ B(x,.069,7.798,1.144,.14,.481,0xc9c9c3,stone)
+ if(x%9<1.12){
+ B(x,.143,7.821,.45,.011,.344,black)
+ for(let i=-5;i<=5;i++)B(x+i*.04,.151,7.821,.016,.012,.352,iron,metal)
+ }
+}
+for(let i=0;i<22;i++){
+ let x=10.64+i*3.079
+ B(x,1.478,8.077,.043,3.356,.071,0x7d7668,aged,-.191)
+ for(let j=0;j<5;j++){
+ let y=.546+.556*j
+ D(x+.18,y,7.982+(y-1.401)*.191,.041,.041,0x393b3f,metal,PI/2-.191)
+ }
+}
+B(43.44,1.391,8.477,69.51,3.482,.869,0xb4aba0,aged,-.191)
+for(let j=0;j<41;j++){
+ let x=9.743+j*1.67
+ B(x,3.171,8.806,1.662,.169,.962,white,stone)
+ D(x,3.735,8.711,.037,1.071,0x85938a,metal)
+ B(x+.835,4.253,8.711,1.674,.052,.054,0x728072,metal)
+ bush(x,3.471,9.17,.97,.74,18)
+}
+for(let x of [21.627,32.117,68.13]){
+ let z=6.65
+ prop(x>60?'blue-minivan':x>25?'japanese-kei-truck':'black-sedan-car',x>60?4.474:x<25?4.377:3.456,x,.119,z,PI/2,'z')
+ stop(x,z,4.625,1.856);blob(x,.127,z,6,2.71)
+}
+for(let x of [80.28,82.576,84.872]){
+ for(let z of [2.102,5.364]){
+ let y=(x-78)*.1175
+ B(x,y+1.548,z,.147,3.141,.146,wood,bark)
+ D(x,y+.259,z,.159,.566,0xc9c3ad,stone)
+ stop(x,z,.143,.146)
+ }
+ B(x,3.709,3.721,.158,.224,4.266,wood)
+}
+B(83.332,3.936,3.918,6.921,.193,4.876,0x675d4c,metal,0,0,.083)
+B(79.916,3.211,3.743,.138,.738,4.83,0xd7ccb1,aged)
+sign(79.836,3.248,3.79,3.46,.553,'江ノ電　鎌倉高校前駅','#e4e3cf','#205544',-PI/2)
+for(let i=0;i<10;i++){
+ let x=94.88+i*4
+ for(let h of [3.55,3.79]){
+ B(x,h,2.34,3.887,.038,.035,iron,metal)
+ B(x,h,4.88,3.91,.031,.027,wood)
+ }
+ for(let j of [-1,1]){
+ B(x+j*1.052,4.027,3.29,.074,1.009,.069,wood,bark,0,0,j*.64)
+ for(let k of [0,.11])D(x+j*1.664,3.696+k,2.807,.029,.088,iron,metal,PI/2)
+ }
+}
+for(let x=86.146;x<145.999;x+=.302){
+ for(let z of [1.696,1.859])B(x,.989,z,.175,.011,.066,0x7a7370)
+}
+for(let x of [95.41,107.41,119.41,131.41]){
+ B(x,3.479,4.402,2.441,.488,.077,0x1a2525,metal)
+ sign(x,3.493,4.355,2.395,.435,'藤 沢 方面　　  EN 08','#18211f','#ffe59b',PI)
+ for(let a of [-1,1])D(x+a*.822,3.94,4.41,.018,.454,iron,metal)
+}
+flush('駅前通り・駅舎構造')
+// Seawall access and sand. Westward stair, no teleport.
+const beachY=z=>-5.749+.05004*(z+39.6)
+const beachStairs=x=>lerp(.08,beachY(-17.44),clamp((x-9.933)/8.68,0,1))
+B(8.809,-2.343,-16.879,2.249,4.847,2.71,0x9d9b95,aged)
+for(let j=0;j<28;j++){
+ const x=10.088+j*.31,y=beachStairs(x)
+ B(x,(y-5.37)/2,-17.152,.311,y+5.37,2.594,0xb2b0a4,stone)
+ for(let u of [-1,0,1])B(x-.061+u*.027,y+.004,-17.16,.012,.008,2.429,0x706e63)
+}
+for(let z of [-16.075,-18.231]){
+ for(let j=0;j<10;j++){
+ let x=9.932+j*.9644
+ D(x,beachStairs(x)+.493,z,.034,1.056,0xc9c1ad,metal)
+ D(x,beachStairs(x)+.064,z,.068,.136,0xa3a198)
+ }
+ for(let y of [.512,.979])rod([9.933,beachStairs(9.933)+y,z],[18.612,beachStairs(18.612)+y,z],.037,0xc4c2b2,metal)
+}
+for(let x=7.759;x<10.01;x+=.53)D(x,.568,-18.204,.042,1.01,iron,metal)
+for(let z=-18.21;z< -15.461;z+=.45)D(7.79,.56,z,.037,1.06,iron,metal)
+B(7.79,1.074,-16.819,.069,.052,2.801,iron,metal)
+B(8.831,1.074,-18.209,2.119,.054,.061,iron,metal)
+for(let j=0;j<161;j++){
+ let x=-189+j*2.286
+ if(x>=6.493&&x<=19.831)continue
+ B(x,-2.361,-15.94,2.26,4.576,.24,0x985436,metal)
+ for(let k=0;k<6;k++){
+ let X=x-.946+.379*k
+ B(X,-2.368,-16.091,.163,4.551,.264,0x743a24,metal)
+ B(X,-2.36,-16.24,.258,4.541,.063,0x9c553a,metal)
+ for(let y of [-.61,-2.28,-4.07])D(X,y,-16.297,.041,.042,0x673b25,metal,PI/2)
+ }
+}
+seed=890
+for(let j=0;j<2300;j++){
+ let x=R(-126,148),z=R(-46,-17),r=R(.017,.104)
+ if(z<-22&&rand()>.24)continue
+ add(low,x,beachY(z)-.01,z,r,r*.423,r*1.279,pick([0x84776a,0x544942,0xb2a28f,0x4c4c49]),plain,rand(),rand())
+}
+for(let j=0;j<67;j++){
+ let z=R(-38,-19),x=R(-74,69),d=R(.081,.533)
+ rod([x,beachY(z)+.01,z],[x+d,beachY(z)+.012,z+.124],R(.009,.034),0x9e8a72,bark,.008)
+}
+flush('七里ヶ浜の階段・護岸')
+
+

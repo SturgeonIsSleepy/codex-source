@@ -1,0 +1,141 @@
+
+// Sawn and hand-dressed coastal masonry. All distances are metres.
+// Blocks share a jittered diagonal bond, with individual arrises and recessed bedding.
+const rockPalette=['rock_04','rock_boulder_dry','mossy_rock','rock_06']
+await Promise.all(rockPalette.flatMap(id=>[id,id+'-n',id+'-h']).map(texture))
+const granite=rockPalette.map((id,i)=>{
+ const m=mat('間知石 '+i,1,{roughness:.87},id)
+ m.normalScale.setScalar([1.14,1.18,1.08,.79][i])
+ const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true})
+ ctx.canvas.width=ctx.canvas.height=512;ctx.drawImage(assets[id+'-h'].image,0,0,512,512)
+ m.heights=ctx.getImageData(0,0,512,512).data
+ return m
+})
+let stoneCount=0
+function truncatePoly(poly,k,q,s){
+ let res=[]
+ for(let i=0;i<poly.length;i++){
+ let p=poly[i],n=poly[(i+1)%poly.length],a=(p[k]-q)*s,b=(n[k]-q)*s
+ if(a>=0)res.push(p)
+ if(a*b<0)res.push([lerp(p[0],n[0],a/(a-b)),lerp(p[1],n[1],a/(a-b))])
+ }
+ return res
+}
+function masonry(name,L,H,base,project,offset,lean=0,quality=1){
+ const saved=seed;seed=Math.floor(1277+L*84+H*54)
+ const out=new Map(),dh=quality===2?.231:.268,dw=quality===2?.26:.31
+ const nodes={}
+ function joint(i,j){
+ let id=i+'_'+j
+ return nodes[id]??=[i*dw+R(-.027,.027),j*dh+R(-.024,.024)]
+ }
+ const backing=[]
+ for(let k=0;k<=Math.ceil(L);k++){
+ let u=L*k/Math.ceil(L)
+ backing.push(project(u,base(u)-.185,offset(u)-.002-lean*.185),project(u,base(u)+H+.028,offset(u)+lean*H-.002))
+ }
+ for(let k=0;k<backing.length-2;k+=2){
+ const p=backing.slice(k,k+4),geometry=new T.BufferGeometry()
+ geometry.setAttribute('position',new T.Float32BufferAttribute(p.flat(),3));geometry.setIndex([0,1,2,2,1,3]);geometry.setAttribute('uv',new T.Float32BufferAttribute([0,0,0,1,1,0,1,1],2));geometry.computeVertexNormals()
+ add(geometry,0,0,0,1,1,1,0x686359,stone)
+ }
+ for(let j=0;j<=Math.ceil(H/dh);j++)for(let i=-1;i<Math.ceil(L/dw)+2;i++){
+ if((i+j)%2)continue
+ let poly=[joint(i-1,j),joint(i,j-1),joint(i+1,j),joint(i,j+1)]
+ for(let [k,q,s] of [[0,0,1],[0,L,-1],[1,-.066,1],[1,H,-1]])poly=truncatePoly(poly,k,q,s)
+ if(poly.length<3)continue
+ let center=poly.reduce((v,p)=>[v[0]+p[0]/poly.length,v[1]+p[1]/poly.length],[0,0])
+ let area=poly.reduce((v,p,k)=>{let n=poly[(k+1)%poly.length];return v+p[0]*n[1]-p[1]*n[0]},0)
+ if(area<.011)continue
+ let kind=pick(j<3?[0,0,0,1,1,2,2,3]:[0,0,0,0,0,0,1,1,1,1,2])
+ let material=granite[kind]
+ if(!out.has(kind))out.set(kind,{p:[],uv:[],c:[],idx:[]})
+ let {p,uv,c,idx}=out.get(kind)
+ let tint=new T.Color([0xb4b5b9,0x99918a,0xaaaaa1,0x918478][kind]).multiplyScalar(R(.83,1.22))
+ if(kind===0)tint.multiplyScalar(1.22)
+ if(j<2)tint.multiplyScalar(.83)
+ const phase=rand()*6,scale=R(.47,1.14),u0=rand(),v0=rand(),d0=R(.017,.052)
+ let edge=[],div=quality===2?8:quality===1?4:3
+ for(let k=0;k<poly.length;k++){
+ let A=poly[k],Z=poly[(k+1)%poly.length]
+ for(let n=0;n<div;n++){
+ let t=n===0?.029:n===div-1?.971:n/(div-1)
+ let X=lerp(A[0],Z[0],t),Y=lerp(A[1],Z[1],t)
+ const bite=R(.008,.024)+(rand()<.115?.041:0)
+ edge.push([lerp(X,center[0],bite),lerp(Y,center[1],bite),R(.008,.048),R(.003,.018)])
+ }}
+ function push(x,y,h,occl){
+ let a=u0+scale*(x*cos(phase)+y*sin(phase)),b=v0+scale*(y*cos(phase)-x*sin(phase))
+ let dis=material.heights[4*((Math.floor(a*512)&511)+512*(Math.floor((1-b)*512)&511))]/255-.5
+ let dr=Math.max(0,d0-h-.006)*scale;let radial=atan2(y-center[1],x-center[0])-phase;a+=cos(radial)*dr;b+=sin(radial)*dr;let depth=offset(x)+lean*y-h-dis*.036
+ p.push(...project(x,base(x)+y,depth));uv.push(a,b)
+ let oc=occl*(1+dis*.36)*(.9+.1*clamp(y/.4,0,1))
+ c.push(tint.r*oc,tint.g*oc,tint.b*oc)
+ return p.length/3-1
+ }
+ let rings=quality===2?[[1,-.068,.38],[1,d0-.019,.62],[.982,d0-.006,.88],[.939,d0,.995],[.884,d0,1],[.67,d0+.001,1],[.44,d0+.003,1],[.21,d0+.001,1]]:[[1,-.064,.41],[1,d0-.019,.65],[.923,d0,.99],[.82,d0,1],[.49,d0+.003,1]]
+ let prev
+ for(let level=0;level<rings.length;level++){
+ let [r,h,shade]=rings[level]
+ let next=edge.map(([X,Y,chip,dh])=>{
+ let shrink=r-(level>0&&r>.9?chip:0)
+ return push(lerp(center[0],X,shrink),lerp(center[1],Y,shrink),h+(level>0&&r>.95?-dh:0)+R(-.003,.003),shade)
+ })
+ if(prev)for(let k=0;k<next.length;k++){
+ let b=(k+1)%next.length
+ idx.push(prev[k],next[k],prev[b],prev[b],next[k],next[b])
+ }
+ prev=next
+ }
+ const mid=push(...center,d0+.001,1)
+ for(let k=0;k<prev.length;k++)idx.push(prev[k],mid,prev[(k+1)%prev.length])
+ stoneCount++
+ }
+ for(let [id,o] of out){
+ let g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(o.p,3));g.setAttribute('color',new T.Float32BufferAttribute(o.c,3));g.setAttribute('uv',new T.Float32BufferAttribute(o.uv,2))
+ g.setIndex(o.idx);g.computeVertexNormals()
+ let mesh=new T.Mesh(g,granite[id]);mesh.name=name+' · 自然石 '+id;mesh.castShadow=mesh.receiveShadow=true;model.add(mesh)
+ }
+ flush(name+'・目地');seed=saved
+}
+function nissakaWall(from,to,level){
+ const L=to-from,H=2.665
+ masonry('日坂・間知石積み',L,H,u=>hill(from+u),(u,y,d)=>[-d,y,from+u],()=>3.988,.273,level)
+ for(let z=from+.362;z<to;z+=.724){
+ let d=min(.721,(to-z)*2)
+ B(-4.919,hill(z)+2.731,z,.589,.154,d/cos(angle),0xb2a99c,aged,-angle)
+ B(-5.63,hill(z)+2.612,z,1.339,.183,d/cos(angle),0x7c775c,lawn,-angle)
+ }
+ for(let z of [from+.063,to-.063]){B(-5.189,hill(z)+1.24,z,1.793,3.1,.195,0x9e9484,aged,0,0,.262);B(-5.998,hill(z)+.5,z,1.29,4.22,.27,0x928878,aged)}
+ let n=Math.ceil(L/.71)
+ for(let k=0;k<n;k++){
+ let z=from+L*(k+.5)/n
+ B(-4.946,hill(z)+2.908,z,.279,.215,L/n/cos(angle)-.007,0x9e9788,stone,-angle)
+ }
+ for(let z=from+1.29;z<to;z+=3.118){
+ const y=hill(z)+.437
+ D(-4.011,y,z,.063,.24,0xb9afa0,stone,0,PI/2)
+ D(-3.886,y,z,.044,.021,0x252526,plain,0,PI/2)
+ }
+ for(let z=from+.26;z<to;z+=1.59){
+ B(-4.932,hill(z)+3.493,z,.046,1.135,.046,0x778884,metal)
+ B(-4.932,hill(z)+4.057,z,.056,.036,.056,iron,metal)
+ }
+ for(let h of [3.051,3.991])slope(-4.932,(to+from)/2,.042,L,0x9caca5,metal,h,.052)
+ if(level===2){
+ let chain=canvas(128,128,(ctx,w,h)=>{
+ ctx.strokeStyle='#869086';ctx.lineWidth=3.5
+ for(let a=-2;a<3;a++){ctx.beginPath();ctx.moveTo(a*64,0);ctx.lineTo(a*64+64,128);ctx.stroke();ctx.beginPath();ctx.moveTo(a*64,0);ctx.lineTo(a*64-64,128);ctx.stroke()}
+ })
+ chain.wrapS=chain.wrapT=T.RepeatWrapping;chain.repeat.set(L/.16,.916/.125)
+ let meshwire=mat('金網',1,{map:chain,alphaTest:.13,side:T.DoubleSide,alphaToCoverage:true,metalness:.42})
+ add(quad,-4.943,hill(from+L*.5)+3.511,from+L*.5,L/cos(angle),.914,1,white,meshwire,0,PI/2,-angle)
+ }
+ flush('日坂・笠石とフェンス')
+}
+nissakaWall(2.47,12.24,2)
+nissakaWall(24,43.2,2)
+nissakaWall(43.2,88,1)
+
+

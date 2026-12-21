@@ -1,0 +1,126 @@
+
+// Geometry-dependent ambient light, baked using Embree against the static district.
+// RGBA = sky visibility, then RGB single bounce radiance. Filter the two grids in world metres.
+const lateSky=await texture('qwantani_late_afternoon_puresky')
+lateSky.mapping=T.EquirectangularReflectionMapping
+let late=false,changeProbe=()=>{}
+const skyMode={value:0}
+function daylight(mode){
+ late=mode;skyMode.value=late?1:0
+ let env=late?lateSky:sky;scene.background=scene.environment=env
+ scene.backgroundIntensity=late?.962:1.56;scene.environmentIntensity=late?.349:.46
+ scene.backgroundRotation.y=scene.environmentRotation.y=late?1.761:1.44
+ scene.fog.color.set(late?0xffd9b6:0xc5deec)
+ scene.fog.density=late?.00384:.003
+ sun.color.set(late?0xffaf69:0xffe4ba);sun.intensity=late?6.23:5.41
+ hemi.color.set(late?0x94c3ff:0xbedaff);hemi.groundColor.set(late?0xd29b82:0xf4dbbf);hemi.intensity=late?.901:1.09
+ changeProbe(late)
+ if(late){mirrorMat.envMapIntensity=.543;pane.envMapIntensity=.745}
+ else{mirrorMat.envMapIntensity=1.3;pane.envMapIntensity=1.21}
+}
+if(window.pack.light){
+ const bytes=Uint8Array.from(atob(window.pack.light),c=>c.charCodeAt(0));delete window.pack.light
+ function grid(w,h,d,offset){
+ let g=new T.Data3DTexture(bytes.subarray(offset,offset+4*w*h*d),w,h,d)
+ g.format=T.RGBAFormat;g.type=T.UnsignedByteType;g.minFilter=g.magFilter=T.LinearFilter
+ g.unpackAlignment=1;g.needsUpdate=true;return g
+ }
+ const byteCount=128*48*160*4
+ const dual=bytes.length===22773760
+ const skies=[0,1].map(i=>[grid(128,48,160,i*byteCount),grid(416,40,112,(dual?2:1)*byteCount+(dual?i*416*40*112*4:0))])
+ const nearGI={value:skies[0][0]},cityGI={value:skies[0][1]}
+ changeProbe=mode=>{let pair=skies[dual&&mode?1:0];nearGI.value=pair[0];cityGI.value=pair[1]}
+ const once=new Set()
+ model.traverse(o=>{
+ const m=o.material
+ if(!m?.isMeshStandardMaterial||once.has(m)||m===island||m.transparent)return
+ once.add(m)
+ const prior=m.onBeforeCompile.bind(m),key=m.customProgramCacheKey()
+ let surface=[road,bit,lane,marking,stone,aged,cement,pavers,plaster,block,hamastone].includes(m)?1:0
+ let laneMat=[road,bit,lane].includes(m)
+ if(laneMat)surface=2
+ if(m===marking)surface=3
+ if(m===leaf||m.alphaTest>.1)surface=4
+ m.customProgramCacheKey=()=>key+'.hemi.'+surface
+ m.onBeforeCompile=(s,renderer)=>{
+ prior(s,renderer)
+ s.uniforms.nearLight=nearGI;s.uniforms.streetLight=cityGI;s.uniforms.grit={value:assets.rock_04};s.uniforms.evening=skyMode
+ s.vertexShader='varying vec3 pWorld;\n'+s.vertexShader.replace('#include <worldpos_vertex>',`#include <worldpos_vertex>
+ pWorld=(inverseTransformDirection(vec3(0.,0.,1.),viewMatrix))*0.;
+ vec4 qWorld=vec4(transformed,1.);
+ #ifdef USE_INSTANCING
+ qWorld=instanceMatrix*qWorld;
+ #endif
+ pWorld=(modelMatrix*qWorld).xyz;`)
+ s.fragmentShader=`varying vec3 pWorld;
+ uniform highp sampler3D nearLight;
+ uniform highp sampler3D streetLight;
+ uniform sampler2D grit;uniform float evening;
+ float border(vec3 t){
+ vec3 b=min(t,1.-t);
+ return smoothstep(0.,.083,min(b.x,min(b.y,b.z)));
+ }
+ `+s.fragmentShader
+ if(surface>0&&surface!==4)s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ vec2 q=pWorld.xz+pWorld.y*vec2(.798,.574);
+ vec3 coarse=texture2D(grit,q*.082).rgb;
+ vec3 dust=texture2D(grit,q*.629).rgb;
+ float g=clamp(dot(dust,vec3(.87,2.43,.49)),.32,1.61);
+ float k=clamp(dot(coarse,vec3(.87,2.43,.49)),.49,1.43);
+ diffuseColor.rgb*=mix(1.,g,${surface===3?'.67':surface===2?'.36':'.154'})*mix(1.,k,.27);
+ ${surface===2?`float shoulder=abs(pWorld.x);float tracks=(1.-smoothstep(.06,.476,abs(abs(shoulder-1.495)-.771)));if(pWorld.z>2.96&&shoulder<3.32)diffuseColor.rgb*=1.-tracks*.166;
+ diffuseColor.rgb*=.86+.196*clamp(texture2D(grit,q*3.8).r*3.78,0.,1.6);`:''}
+ ${surface===3?'diffuseColor.rgb*=.57+.75*smoothstep(.42,.91,g);':''}`)
+ s.fragmentShader=s.fragmentShader.replace('#include <aomap_fragment>',`#include <aomap_fragment>
+ vec3 wn=inverseTransformDirection(normal,viewMatrix);
+ vec3 probePos=pWorld+wn*.317;
+ vec3 fine=(probePos-vec3(-17.,-1.16,-11.6))/vec3(37.12,13.92,46.4);
+ vec3 broad=(pWorld+wn*.736-vec3(-235.,-2.,-18.))/vec3(416.,40.,112.);
+ vec4 samples=mix(vec4(.93,.12,.11,.094),texture(streetLight,broad),border(broad));
+ samples=mix(samples,texture(nearLight,fine),border(fine));
+ float skyFactor=clamp(.13+.96*samples.r,.185,1.046);
+ vec3 rebounce=samples.gba;
+ reflectedLight.indirectDiffuse*=skyFactor*vec3(.96,1.,1.08);
+ reflectedLight.indirectDiffuse+=diffuseColor.rgb*rebounce*(.63+.22*wn.y);
+ reflectedLight.indirectSpecular*=.34+.66*skyFactor;
+ ${surface===4?`float back=pow(max(0.,dot(normalize(pWorld-cameraPosition),normalize(mix(vec3(46.,52.,-46.),vec3(34.,27.,-72.),evening)))),3.);
+ reflectedLight.indirectDiffuse+=diffuseColor.rgb*(.056+back*1.34)*vec3(1.3,1.18,.74)*skyFactor;`:''}`)
+ }
+ })
+}
+// Variable penumbra from occluder-receiver separation, not constant scene-wide blur.
+const standardShadow=T.ShaderChunk.shadowmap_pars_fragment
+const startPCSS=standardShadow.indexOf('float getShadow('),endPCSS=standardShadow.indexOf('// cubeToUV',startPCSS)
+if(!battle&&startPCSS>=0&&endPCSS>startPCSS)T.ShaderChunk.shadowmap_pars_fragment=standardShadow.slice(0,startPCSS)+`
+float getShadow(sampler2D sm,vec2 dims,float intensity,float bias,float radius,vec4 sc){
+ vec3 p=sc.xyz/sc.w;
+ if(any(lessThanEqual(p,vec3(.0001)))||any(greaterThanEqual(p,vec3(.9999))))return 1.;
+ p.z+=bias;
+ float angle=6.2831853*fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583715))));
+ vec2 unit=vec2(cos(angle),sin(angle));
+ mat2 turn=mat2(-.73737,.67549,-.67549,-.73737);
+ float count=0.,sum=0.;
+ for(int i=0;i<9;i++){
+ vec2 delta=unit*(.45+float(i)*.829);
+ float depth=unpackRGBAToDepth(textureLod(sm,p.xy+delta/dims,0.));
+ float difference=p.z-depth;
+ if(difference>.0014){sum+=difference;count+=1.;}
+ unit=turn*unit;
+ }
+ float penumbra=clamp(sum/max(count,1.)*62.,.69,7.45);
+ float result=0.;
+ for(int i=0;i<21;i++){
+ vec2 delta=unit*sqrt((float(i)+.4)/21.)*penumbra;
+ float depth=unpackRGBAToDepth(textureLod(sm,p.xy+delta/dims,0.));
+ result+=step(p.z-.000095*length(delta),depth);
+ unit=turn*unit;
+ }
+ float border=min(min(p.x,1.-p.x),min(p.y,1.-p.y));
+ return mix(1.,result/21.,intensity*smoothstep(.001,.085,border));
+}
+`+standardShadow.slice(endPCSS)
+
+daylight(true)
+addEventListener('keydown',e=>{if(!e.repeat&&e.code==='KeyT')daylight(!late)})
+
+

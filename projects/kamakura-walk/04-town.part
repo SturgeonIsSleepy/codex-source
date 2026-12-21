@@ -1,0 +1,220 @@
+// homes, Suzuki hospital and school
+for(let j of [-1,1]){
+ B(j*106,-1.47,47,201,2.51,89,0x928871,lawn)
+ if(j===-1)B(-10.155,.81,7.42,9.39,3.3,9.65,0xb2a28c,block)
+}
+function house(x,y,z,w,h,d,k){
+ let color=pick([0xfff5df,0xf9f1e4,0xcbd6d5,0xfce7d5,0xfffdf5,0xe5dcce,0xa6a5ac]),roofC=pick([0x6a7b87,0x4e5055,0x975b48,0x536465,0x737273])
+ B(x,y+h*.5-1.68,z,w,h+3.36,d,color,plaster)
+ B(x,y+.14,z,w+.14,.42,d+.14,0xa49c92,stone)
+ for(let j of [-1,1]){
+ B(x+j*(w*.5-.137),y+h/2,z-d/2-.061,.099,h,.089,0xe1dbd3)
+ for(let level of [0,1]){
+ let Y=y+1.68+level*(h/2),X=x+w*.239*j,Z=z-d/2
+ B(X,Y,Z-.057,w*.327,1.78,.155,0x474644,metal)
+ for(let u of [-1,1])B(X+u*w*.08,Y,Z-.151,w*.152,1.64,.051,pick([0x344451,0x526267,0x566970,0x789093]),glass)
+ B(X,Y+.961,Z-.178,w*.37,.091,.48,roofC,metal)
+ B(x+j*(w/2+.051),Y,z,.107,1.35,d*.59,0x4f4b43)
+ B(x+j*(w/2+.113),Y,z,.036,1.24,d*.569,0x526268,glass)
+ for(let u of [-1,0,1])B(x+j*(w/2+.137),Y,z+u*d*.168,.041,1.28,.047,0x645e57)
+ B(x+j*(w/2+.22),Y+.743,z,.541,.088,d*.641,roofC)
+ }
+ if(k%3!==0){
+ let a=.396
+ B(x,y+h+d*.102,z+j*(d*.25+.08),w+.84,.168,(d/2+.51)/cos(a),roofC,tile,j*a)
+ for(let q of [-1,1])B(x+q*(w/2+.31),y+h+d*.102,z+j*(d*.25+.08),.19,.227,(d/2+.51)/cos(a),0xcecdc2,plain,j*a)
+ }else B(x,y+h,z,w+.26,.318,d+.28,roofC)
+ }
+ if(k%3!==0){
+ for(let j=0;j<12;j++)B(x,y+h+(j+.5)*d*.0165,z,w,d*.017,d*(1-j/12),color,plaster)
+ }
+ if(k%2===0){
+ B(x,y+h/2+.175,z-d/2-.622,w*.824,.177,1.37,0xdededa,cement)
+ for(let i=0;i<24;i++)B(x+w*.8*(i/23-.5),y+h/2+.769,z-d/2-1.224,.033,1.03,.037,0x4f4d47,metal)
+ B(x,y+h/2+1.29,z-d/2-1.224,w*.824,.077,.09,0x454746,metal)
+ }
+ if(k%3){
+ let X=x+.26*w,Z=z-d/2-.466
+ B(X,y+.64,Z,1.11,.81,.55,0xd2cfc4)
+ D(X-.111,y+.641,Z-.291,.313,.026,iron,metal,PI/2)
+ for(let j=0;j<12;j++)B(X-.106,y+.37+j*.049,Z-.31,.57,.018,.035,0xbeb7ac)
+ }
+}
+for(let i=0;i<1;i++){
+ let x=-10.2-i*9.77,y=i<6?2.49:0
+ house(x,y,7.95,7.3,6.08,6.5,i)
+ if(i>0&&i%2)tree(x+4,y,5.8,R(4,7))
+ if(i%6===0)flush('七里ガ浜二丁目')
+}
+for(let i=0;i<7;i++){
+ let z=29.1+i*10.2
+ house(-10.9,hill(z)+2.41,z,8,6.1,7.51,i)
+ if(i>2)house(11,hill(z)+.72,z,8,6.3,7.17,i)
+ tree(-6.2,hill(z)+2.62,z+4.19,R(3.4,5.8))
+}
+for(let i=0;i<12;i++)house(34+i*12,1.4,18,9.4,6.25,9,i)
+flush('腰越・住宅')
+function complex(x,y,z,w,d,floors,roof,fc){
+ B(x,y+floors*1.65-2.7,z,w,floors*3.3+5.4,d,fc,plaster)
+ for(let i=0;i<floors;i++){
+ let Y=y+1.75+i*3.3
+ for(let j=-w/2+1.71;j<w/2-.9;j+=3.22){
+ B(x+j,Y,z-d/2-.058,2.79,1.91,.149,0x474846)
+ for(let k=-1;k<=1;k++)B(x+j+k*.892,Y,z-d/2-.153,.837,1.759,.049,pick([0x55818b,0x53646a,0x668188]),glass)
+ B(x+j,Y+.496,z-d/2-.19,2.78,.066,.081,0xbab9b6,metal)
+ }
+ for(let j=-d/2+1.78;j<d/2-1;j+=3){
+ B(x-w/2-.071,Y,z+j,.161,1.77,2.54,0x364444)
+ for(let k of [-1,1])B(x-w/2-.169,Y,z+j+k*.621,.065,1.637,1.178,0x374b5c,glass)
+ }
+ B(x,Y-1.39,z,w+.4,.29,d+.45,white,cement)
+ }
+ for(let s of [-1,1])B(x,y+floors*3.3+.49,z+s*d*.243,w+.67,.22,d*.553,roof,plain,.198*s)
+ for(let i=0;i<5;i++)B(x+R(-.42,.42)*w,y+floors*3.3+.987,z,2.42,1.54,2.94,0xc9cecc,metal)
+}
+complex(23,3,14.8,31,10.9,3,0x5c756d,0xd4cfc3)
+complex(34,4,33,53,19,4,0x678e83,0xede7db)
+complex(-69,14.7,110,85,15,3,0xa3aba8,0xe9dfce)
+complex(141,2,32,53,14,5,0xa1a1a1,0xe6e0d2)
+for(let i=0;i<37;i++){
+ let x=44+i*1.33
+ bush(x,3.03,9.41,1.25,1.04,16)
+ if(i%4===0)tree(x,2.94,10.6,R(5.1,9.9))
+}
+for(let i=-12;i<13;i++){
+ add(ball,i*17,-12,142,32,R(21,27),29,0x647450,lawn)
+ for(let j=0;j<7;j++)bush(i*17+R(-9,9),R(10,18),102,6,6,18)
+}
+flush('鈴木病院・鎌倉高校方面')
+// station platform
+B(116,.179,3.892,60,1.48,4.73,0xe2dccd,cement)
+B(116,.905,3.88,60,.071,4.71,0xc5c2bb,road)
+B(82,.319,3.87,8.06,.299,4.65,0xe9e3d5,stone,0,0,.117)
+for(let j=0;j<38;j++)B(86.8+j*1.58,.429,1.531,.185,.924,.162,0xe1dacc,stone)
+for(let i=0;i<100;i++){
+ let x=86.3+i*.6
+ B(x,.953,1.773,.592,.051,.534,white,stone)
+ B(x,.953,2.234,.588,.046,.339,0xe2ac28)
+ for(let j of [-1,0,1]){
+ B(x,.982,2.234+j*.096,.548,.014,.049,0xf1c340)
+ B(x+j*.167,.984,1.769,.034,.014,.358,0x686567)
+ }}
+const wood=0x614b39
+for(let a of [-1,1]){
+ B(115,4.48,3.924+1.31*a,45,.18,2.81,0x595851,metal,a*.215)
+ B(115,4.123,3.92+2.634*a,45,.37,.156,0xcfcbbd,stone)
+}
+B(115,2.26,6.213,60,4.51,.187,0xbcb9ab,cement)
+for(let i=0;i<12;i++){
+ let x=93+i*4
+ for(let z of [2.91,5.57]){
+ B(x,2.481,z,.171,3.11,.171,wood,bark)
+ B(x,1.153,z,.251,.43,.251,0xece5d7,stone)
+ B(x,3.94,z,3.999,.24,.151,wood)
+ stop(x,z,.173,.173)
+ for(let a of [-1,1])B(x+.387*a,3.64,z,.095,1.01,.102,wood,plain,0,0,-a*.84)
+ }
+ B(x,3.904,3.92,.164,.237,5.17,wood)
+ for(let a of [-1,1])B(x,4.268,3.92+a*1.31,.119,.18,2.75,wood,plain,a*.215)
+ B(x,3.709,4.34,2.17,.103,.28,0xc8c8bf)
+ B(x,3.647,4.34,1.94,.05,.163,white,headlight)
+ sign(x,2.536,2.818,.233,1.621,'⑧|か|ま|く|ら|こ|う|こ|う|ま|え','#135640','#f0ede6',PI)
+ if(i%3===0){
+ B(x+.16,2.45,6.019,3.53,1.396,.13,0x1a3235)
+ sign(x+.16,2.671,5.948,3.37,.81,'鎌 倉 高 校 前|KAMAKURAKŌKŌMAE   EN08','#f6f6ed','#152e31',PI)
+ sign(x+.16,2.057,5.948,3.37,.36,'← 腰越　　  江ノ電　　 七里ヶ浜 →','#125840','#f9f7e8',PI)
+ }else{
+ B(x,2.42,6,3.51,1.55,.146,0x3d4748)
+ sign(x,2.41,5.912,3.39,1.426,i%2?'七里ガ浜   湘南の海|SHONAN  •  KAMAKURA':'江ノ島電鉄|藤沢  —  鎌倉',i%2?'#407493':'#397564','#f7efe1',PI)
+ for(let k=-2;k<=2;k++){
+ rnd(x+k*.601,1.39,5.17,.577,.132,.517,.056,0x794328)
+ rnd(x+k*.601,1.676,5.437,.577,.549,.104,.041,0x89603e,plain,.17)
+ B(x+k*.601,1.133,5.226,.136,.391,.168,iron,metal)
+ }
+ stop(x,5.26,3.09,.716)
+ }}
+sign(115,4.198,1.177,9.61,.841,'江ノ電 鎌倉高校前駅','#efece4','#175a42',PI)
+for(let x of [88.4,90,141.5]){
+ B(x,1.89,5.51,1.346,1.94,.891,white)
+ B(x,2.201,5.045,1.22,1.011,.076,0x455b60,glass)
+ for(let j=0;j<3;j++)for(let k=0;k<8;k++){
+ D(x+.493-k*.141,2.506-j*.297,4.987,.047,.172,pick([red,0x286ea6,white,0x448765,0xca8721]),enamel)
+ B(x+.493-k*.141,2.401-j*.297,4.967,.127,.032,.069,white)
+ }
+ B(x,1.344,5.052,.82,.221,.061,black)
+ sign(x,1.66,5.036,1.19,.16,'湘 南  •  DRINKS','#ae2a21','white',PI)
+ stop(x,5.51,1.346,.9)
+}
+for(let side of [-1,1]){
+ let X=side*239
+ B(X,-.29,-9,196,.514,8.12,0xaaaaaa,road)
+ for(let i=0;i<70;i++){
+ let a=side<0?R(250,364):R(174,258),h=R(5,24)
+ add(ball,side*a,-2,18+rand()*18,16,h,19,0x526340,lawn)
+ bush(side*a,h*.5,11+rand()*8,7,7,15)
+ if(i<21)B(side*(a+151),-1.5,R(-16,-6),17,R(4,13),12,0x899c9f,cement)
+ }
+ for(let i=0;i<11;i++){
+ let X=side*(32+i*16)
+ D(X,3.93,-13.47,.063,7.81,iron,metal)
+ rod([X,7.8,-13.47],[X,8.31,-12.27],.054,iron,metal)
+ rnd(X,8.27,-11.96,.287,.146,.93,.069,0xb1b3b1,metal)
+ }
+}
+B(146,1.45,3.81,.1,1.06,4.25,0x939893,metal)
+for(let j=0;j<9;j++){
+ D(78+j,.11+.116*j+.541,5.77,.04,1.19,0xb3afa5,metal)
+ D(78+j,.11+.116*j+.541,1.69,.04,1.19,0xb3afa5,metal)
+}
+for(let h of [.55,1.15])for(let z of [1.69,5.77])rod([78,h,z],[86,h+.94,z],.041,iron,metal)
+B(76,-.067,0,4.2,.116,5.2,0xd4cabf,road)
+B(76,-.077,4.15,4.18,.136,3.61,0xc7c2ba,stone)
+flush('鎌倉高校前駅 EN08')
+
+seed=2012
+for(let j=0;j<140;j++){
+ let z=R(3.38,39),s=j%2===0?1:-1
+ if(s<0&&z>12&&z<24||s>0&&z<6.93)continue
+ let x=s>0?5.28:-3.71,y=hill(z)+(s>0?.119:0)
+ sprig('grass_medium_01',pick([11,12,13,14,16]),x,y-.018,z,R(.08,.26),R(.148,.384))
+ if(j%7===0)sprig('weed_plant_02',2,x,y-.025,z,R(.16,.38),R(.17,.37))
+}
+for(let j=0;j<282;j++){
+ let x=R(-70,89)
+ if(abs(x)<5||abs(x-76)<3)continue
+ let z=pick([-2.17,1.82,2.04])
+ sprig('grass_medium_01',pick([11,12,13,14,16,3]),x,-.219,z,R(.22,.68),R(.26,.78))
+ if(j%8===0)sprig('weed_plant_02',2,x,-.22,z,.38,.56)
+}
+for(let i=0;i<54;i++){
+ let z=R(3.53,29.82),s=i%2===0?1:-1
+ if(s<0&&z>12&&z<24||s>0&&z<6.93)continue
+ let X=s>0?5.63:-5.19,Y=hill(z)+(s>0?.625:2.78)
+ sprig('shrub_03',i%4,X,Y,z,R(.48,1.21),R(.74,1.33),.21*s)
+ if(i%4===0)sprig('periwinkle_plant',1,X-s*.22,Y+.06,z,.46,.71,.46*s)
+}
+for(let x of [-5.81,-7.9]){
+ let y=x>0?.249:2.49
+ sprig('shrub_04',0,x,y,3.92,R(.91,1.39),1.73)
+}
+for(let i=0;i<17;i++){
+ let z=R(4.53,18.9),s=i%2===0?1:-1
+ if(s<0&&z>11.9||s>0&&z<6.93)continue
+ sprig('grass_medium_01',i%2?0:2,s>0?5.57:-5.13,hill(z)+(s>0?.698:2.8),z,.68,.86)
+}
+foliage()
+// People waiting, orientated towards the crossing, other visitors and train.
+human('chinese-woman-in-casual-clothes',1.63,4.748,hill(10.4)+.121,10.4,-1.945)
+human('korean-man-in-casual-clothes',1.793,3.807,hill(10.91)+.121,10.91,2.21)
+human('tourist-with-camera',1.76,-2.96,hill(6.55),6.55,2.89)
+human('woman-in-long-skirt',1.64,-9.78,.085,-14.43,-2.94)
+human('man-in-polo-shirt',1.748,-10.6,.085,-14.37,2.68)
+human('student-with-backpack',1.735,104.15,.94,3.35,-2.552)
+human('japanese-woman-in-casual-clothes',1.639,89.423,.94,4.61,-2.24)
+human('man-in-jeans',1.812,122.98,.94,3.703,-2.5)
+
+flush('七里ヶ浜・街角')
+
+
+
+

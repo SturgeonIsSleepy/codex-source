@@ -1,0 +1,338 @@
+import {bridges,trackOpen,accessGaps,platformGaps,rampY} from './fps/terrain.mjs'
+import {sectors,conquest,TRAIN} from './fps/operations.mjs'
+import {weapons,ground,arena,covers,objectives,distance,createMatch,HOLD,RADIUS} from './fps/match.mjs'
+import {buildView,buildUnits} from './fps/models.mjs'
+import {paint} from './fps/hud.mjs'
+const $=id=>document.getElementById(id),el=ren.domElement,hud=$('hud'),ctx=hud.getContext('2d')
+let renderStats={},dash=0,motion=0,step=0
+let now=0,state='menu',match,keys={},yaw=0,pitch=0,ads=0,kick=0,sway=0,zoom=false,firing=false,tap=false
+let hurt=0,from=0,marker=0,confirmed=false,notices=[],feed=[],hurtTime=0
+let team=0,loadout={weapon:0,grenade:0,kit:0}
+const map=arena(blocks)
+sectors.forEach(o=>$('zone').add(new Option(o.key+'　'+o.name,o.key)))
+$('zone').onchange=()=>{const op=sectors[$('zone').selectedIndex];document.querySelector('.location b').textContent=op.place;$('zone').title=op.brief}
+$('zone').onchange()
+const samples=[]
+async function audioBank(){
+ if(!audio||samples[0])return
+ await Promise.all(Array.from({length:6},async(_,i)=>{
+ const r=await fetch(window.pack['shot'+i+'.wav']);samples[i]=await audio.decodeAudioData(await r.arrayBuffer())}))
+}
+addEventListener('keydown',e=>{if(e.code==='KeyM'&&!e.repeat)mute=!mute})
+const kitNames=['医疗包','防弹插板','弹药箱'],grenadeNames=['破片弹','烟雾弹']
+const silhouettes=[
+ 'M2 14h15l3-3h22v-2h10v2h15v3h11v3H50l2 9-6 1-3-9h-6l-3 7h-5l2-8H17l-15 5zM28 7h8v4h-8z',
+ 'M10 13h17v-3h28v2h8v3h7v3H55v4h-5v-4h-5v10h-6V18h-6l-2 7h-6l2-9H14v5h-4zM32 6h6v4h-6z',
+ 'M2 17l20-5h54v3H45v4H29l-3 5h-5l1-7-20 6zM47 16h24v2H47z',
+ 'M1 15l18-4h29v2h26v-1h5v5h-5v-1H48l6 9h-2l-7-9h-8v6h-7v-5h-5l-3 6h-5l2-6-18 5zM20 5h17V4h6v6h-6V8H20zM25 7h3v5h-3zM34 7h3v5h-3z',
+ 'M1 13h15l4-3h39v3h19v3H57l6 10h-3l-7-10H43v10H29v-8h-5l-2 7h-5l1-8H9l-8 4zM27 5h9v6h-9z'
+]
+function choices(id,labels,select){
+ const box=$(id)
+ labels.forEach((label,i)=>{
+  const b=document.createElement('button');box.append(b);b.innerHTML=label
+  b.onclick=()=>{
+   Array.from(box.children).forEach((c,j)=>{c.classList.toggle('sel',i===j);c.setAttribute('aria-pressed',i===j)})
+   select(i);b.blur()
+  }
+ })
+ box.firstChild.onclick()
+}
+choices('teams',['进攻方 <small>ATTACK</small>','防守方 <small>DEFEND</small>'],i=>{
+ team=i;document.body.style.setProperty('--accent',i?'var(--orange)':'var(--cyan)')
+ $('task').textContent=i?'守住任一据点至时间结束。失守后，进入据点夺回控制权。':'攻占 A、B 两处据点，同时控制 10 秒即可获胜。'
+})
+choices('guns',weapons.slice(0,5).map((g,i)=>'<svg viewBox="0 0 80 32"><path d="'+silhouettes[i]+'"/></svg>'+g.name+'<small>'+g.type+'</small>'),i=>{
+ loadout.weapon=i;const w=weapons[i]
+ $('stats').textContent='伤害 '+w.dmg+(i===2?' × 9':'')+'　/　弹匣 '+w.mag+'　/　换弹 '+w.reload+' s'
+})
+choices('grenades',grenadeNames,i=>loadout.grenade=i)
+choices('kits',kitNames,i=>loadout.kit=i)
+function options(){
+ $('sound').textContent='声音　'+(mute?'关':'开')
+ $('light').textContent='光照　'+(late?'傍晚':'白天')
+}
+$('sound').onclick=()=>{mute=!mute;options()}
+$('light').onclick=()=>{daylight(!late);options()}
+options()
+const controls='W A S D 移动　 Shift 冲刺　 C 蹲伏（按住）<br>鼠标环顾　 左键射击　 右键瞄准　 R 换弹<br>1 / 2 主副武器　 G 投掷　 E 使用装备<br>Q 指挥小队　 F 扫描　 按住 V 全图<br>Tab 战绩　 T 光照　 M 静音　 Esc 暂停<br><br>站在据点圈内，人数占优的一方推进占领进度。<br>医疗包恢复满血，弹药箱补满备弹，插板自动提供 45 点护甲。阵亡 4 秒后自动重新部署。'
+function modal(sub,title,info,action,fn,back=false){
+ $('pause').hidden=false;$('sub').textContent=sub;$('title').textContent=title;$('info').innerHTML=info
+ $('resume').textContent=action;$('resume').onclick=fn;$('back').hidden=!back
+}
+$('help').onclick=()=>modal('FIELD MANUAL','操作说明',controls,'返回',()=>$('pause').hidden=true)
+const combat=new T.Group();scene.add(combat)
+parent=combat
+for(const x of [...bridges,...platformGaps]){
+ const beach=bridges.includes(x),n=beach?32:8,stepSize=beach?10.8/n:3.04/n
+ for(let j=0;j<n;j++){
+  const z=beach?-16-(j+.5)*stepSize:-1.55+(j+.5)*stepSize,y=ground(x,z)
+  B(x,y-.105,z,2.56,.21,stepSize+.021,0x908981,stone)
+  B(x,y+.006,z,2.51,.014,.03,0xffba50)
+  for(const sign of [-1,1]){
+   const X=x+sign*1.255
+   if(j%4===0)D(X,y+.46,z,.036,1.02,0x647579,metal)
+   if(j)rod([X,y+.93,z],[X,ground(x,z+stepSize*(beach?1:-1))+.93,z+stepSize*(beach?1:-1)],.033,0xe8a73b,metal)
+  }
+ }
+ if(beach)B(x,-.04,-15.82,2.55,.24,.53,0xbcbcbb,stone)
+}
+const sources={bag:'sandbag-wall-barricade',jersey:'concrete-jersey-barrier',truck:'military-cargo-truck',car:'military-utility-truck',container:'blue-industrial-container',crate:'wooden-military-crate',fuel:'red-fuel-jerry-can',supply:'wooden-military-crate'}
+const scenery=[]
+for(const b of map.geometry){
+ const src=loaded[sources[b.type]]
+ if(!src)continue
+ const mesh=src.clone(),g=new T.Group();g.add(mesh)
+ let box=new T.Box3().setFromObject(mesh),size=box.getSize(new V())
+ if((size.x>size.z)!==(b.w>b.d))mesh.rotation.y+=PI/2
+ box.setFromObject(mesh);size=box.getSize(new V())
+ const c=box.getCenter(new V());mesh.position.sub(new V(c.x,box.min.y,c.z))
+ g.scale.set(b.w/size.x,b.h/size.y,b.d/size.z)
+ g.position.set(b.x,b.y-.03,b.z)
+ if(b.z<-18)g.rotation.x=-.05
+ else if(abs(b.x)<4&&b.z>4)g.rotation.x=-.122
+ combat.add(g);scenery.push(g)
+ blob(b.x,b.y+.025,b.z,b.w*1.41,b.d*1.55)
+}
+flush('战区');parent=model
+const allCircles=[...sectors,conquest].map(sec=>sec.points.map(o=>{
+ const material=new T.MeshBasicMaterial({transparent:true,opacity:.86,side:T.DoubleSide})
+ const geo=new T.RingGeometry(RADIUS-.125,RADIUS,128),pos=geo.attributes.position
+ for(let i=0;i<pos.count;i++)pos.setZ(i,ground(o.x+pos.getX(i),o.z-pos.getY(i))+.07)
+ const ring=new T.Mesh(geo,material)
+ ring.rotation.x=-PI/2;ring.position.set(o.x,0,o.z);combat.add(ring)
+ return {ring,material}
+}))
+let circles=[]
+for(const {car} of cars)car.visible=false
+for(const [arm,s] of arms)arm.rotation.z=s*1.47
+for(const lamp of lamps)lamp.emissiveIntensity=0
+signals.forEach((signal,i)=>signal.emissiveIntensity=i%3===2?1.6:0)
+const units=buildUnits(combat,loaded),view=buildView(ren)
+const tracks=[],effects=[]
+function temporary(obj,life){
+ combat.add(obj);effects.push({obj,life,max:life})
+}
+function flashAt(point,r,life){
+ const obj=new T.Mesh(new T.IcosahedronGeometry(r,1),new T.MeshBasicMaterial({color:0xffc651,transparent:true}))
+ obj.position.copy(point);temporary(obj,life)
+}
+function clearObject(obj){
+ obj.removeFromParent();obj.traverse(o=>{o.geometry?.dispose();o.material?.dispose()})
+}
+function particles(dt){
+ for(let i=effects.length-1;i>=0;i--){
+  const e=effects[i]
+  e.obj.material.opacity=Math.max(0,(e.life-=dt)/e.max)
+  if(e.life<=0){clearObject(e.obj);effects.splice(i,1)}
+ }
+ for(const old of tracks)if(!match.clouds.includes(old)&&!match.grenades.includes(old))clearObject(old.mesh)
+ tracks.length=0
+ for(const item of [...match.clouds,...match.grenades]){
+  if(!item.mesh||!item.mesh.parent){
+   if(item.radius){
+    const cloud=new T.Group()
+    for(let i=0;i<23;i++){
+     const puff=new T.Mesh(new T.IcosahedronGeometry(.59,1),new T.MeshBasicMaterial({color:0xabb8b9,transparent:true,opacity:.5,depthWrite:false}))
+     puff.position.set(.49*sin(i*2.4),.16+Math.random()*.41,.49*cos(i*2.4))
+     cloud.add(puff)
+    }
+    item.mesh=cloud
+   }else item.mesh=new T.Mesh(new T.SphereGeometry(.095,10,8),new T.MeshStandardMaterial({color:0x4a5441}))
+   combat.add(item.mesh)
+  }
+  item.mesh.position.set(item.x,item.y,item.z)
+  if(item.radius){item.mesh.scale.setScalar(item.radius);item.mesh.rotation.y+=.13*dt}
+  tracks.push(item)
+ }
+}
+function note(text){notices.unshift({text,until:now+2.4});notices.length=Math.min(2,notices.length)}
+const name=p=>p.human?'你':(p.team?'守方 ':'攻方 ')+String(p.id%10+1).padStart(2,'0')
+function event(type,data){
+ if(type==='spawn'){
+  yaw=data.yaw;pitch=-.018;ads=kick=hurt=sway=0;firing=zoom=tap=false
+ }else if(type==='shot'){
+  const {p,y,end,hit}=data,d=distance(match.me,p),g=p.gun
+  if(p.human){
+   pitch=clamp(pitch+g.kick*(zoom?.64:1),-1.43,1.43);yaw+=(Math.random()-.5)*g.kick*.52
+   kick=Math.min(.12,kick+g.kick*1.91)
+  }
+  if(audio&&!mute&&(p.human||d<32)){
+   const side=clamp(((p.x-match.me.x)*cos(yaw)-(p.z-match.me.z)*sin(yaw))/max(1,d),-1,1)
+   const gain=p.human?1.15:.74/(1+d*.26)
+   if(samples[g.id]){
+    const source=audio.createBufferSource(),v=audio.createGain(),pan=audio.createStereoPanner()
+    source.buffer=samples[g.id];source.playbackRate.value=.94+Math.random()*.1;pan.pan.value=side
+    v.gain.value=gain*2.3;source.connect(v).connect(pan).connect(master);source.start()
+   }
+   burst([440,670,227,191,326,790][g.id],gain*2.3,g.delay>.3?.48:.23,side,0,.47)
+   burst(2700,gain*.48,.127,side,.004,.53)
+   if(p.human)burst(125,gain*1.6,.32,0,.02,.9)
+  }
+  const a=new V(p.x-sin(p.yaw)*.65,y-.16,p.z-cos(p.yaw)*.65)
+  if(p.human)a.add(new V(.16*cos(yaw),-.04,-.16*sin(yaw)))
+  if(!p.human||!zoom){
+   const line=new T.Line(new T.BufferGeometry().setFromPoints([a,new V(end.x,end.y,end.z)]),new T.LineBasicMaterial({color:p.team?0xffab61:0xffefa7,transparent:true}))
+   temporary(line,.097)
+  }
+  if(!hit&&end.y> -6.5&&distance(match.me,end)<45){
+   flashAt(end,.084,.11)
+   const verts=[]
+   for(let i=0;i<9;i++)verts.push(end.x,end.y,end.z,end.x+Math.random()*.43-.21,end.y+Math.random()*.34,end.z+Math.random()*.43-.21)
+   const sparks=new T.BufferGeometry();sparks.setAttribute('position',new T.Float32BufferAttribute(verts,3))
+   temporary(new T.LineSegments(sparks,new T.LineBasicMaterial({color:0xffd77c,transparent:true})),.14)
+  }
+ }else if(type==='damage'){
+  const {by,p,head,explosion}=data
+  if(p.human){
+   hurt=.75;hurtTime=now;from=atan2(by.x-p.x,-(by.z-p.z))
+   if(audio&&!mute)burst(164,2,.32,0)
+  }
+  if(by.human&&!p.human){
+   marker=.3;confirmed=!p.hp;note((head?'爆头　':'命中　')+data.d+'　/　'+Math.ceil(p.hp)+' HP')
+   if(audio&&!mute)tone(confirmed?1132:722,.18,.127)
+   if(confirmed)note((head?'精准命中　':explosion?'破片弹　':'')+'击倒 '+name(p))
+  }
+  if(!p.hp)feed.unshift({by:name(by),victim:name(p),team:by.team,weapon:explosion?'破片弹':by.gun.name,until:now+4})
+ }else if(type==='capture'){
+  note(data.o.key+'　'+data.o.name+(data.owner===team?'　我方控制':'　敌方控制'))
+  if(audio&&!mute)tone(data.owner===team?886:302,.35,.6)
+ }else if(type==='reload'||type==='use'){
+  if(audio&&!mute){burst(2100,.7,.14,0);burst(560,.69,.23,0,.22)}
+  if(type==='use')note(loadout.kit?'备弹已补满':'正在治疗')
+ }else if(type==='detonate'){
+  if(!data.smoke)flashAt(data,2,.25)
+  if(audio&&!mute)burst(data.smoke?1700:132,data.smoke?.5:4,.93,0,0,.48)
+ }
+}
+function resetInput(){keys={};firing=tap=zoom=false}
+function menu(){
+ state='menu';resetInput()
+ $('menu').hidden=false;$('pause').hidden=hud.hidden=true
+ document.exitPointerLock?.();options();combat.visible=false
+ train.position.x=-8
+ cam.position.set(-1.4,3.38,17);cam.rotation.set(-.095,.224,0,'YXZ')
+ cam.fov=51;cam.updateProjectionMatrix()
+}
+function play(){
+ resetInput();state='playing';$('menu').hidden=$('pause').hidden=true;hud.hidden=false
+ combat.visible=true;train.position.x=TRAIN
+ startAudio();audioBank().catch(console.warn)
+ el.requestPointerLock?.()?.catch(()=>{if(state==='playing')note('移动鼠标即可环顾，点击画面可重试锁定')})
+}
+function deploy(){
+ loadout.sector=$('zone').selectedIndex;loadout.difficulty=$('level').selectedIndex;loadout.spawn=$('spawnPick').selectedIndex
+ allCircles.forEach((list,i)=>list.forEach(o=>o.ring.visible=i===loadout.sector))
+ circles=allCircles[loadout.sector].map(o=>o.material)
+ now=0;notices=[];feed=[];hurtTime=-10;marker=0
+ for(const e of effects)clearObject(e.obj)
+ effects.length=0
+ match=createMatch(map,team,{...loadout},event);note(match.sector.name+'　·　'+match.points.map(o=>o.name).join(' / '))
+ play()
+}
+function pause(){
+ if(state!=='playing')return
+ $('back').textContent='结束本局并返回部署'
+ state='paused';resetInput();document.exitPointerLock?.()
+ modal('PAUSED　 /　 10 × 10','战斗暂停',controls,'继续战斗',play,true)
+}
+function finish(){
+ state='ended';resetInput();document.exitPointerLock?.()
+ const p=match.me,victory=team===match.winner
+ modal(victory?'VICTORY':'DEFEAT',victory?'行动成功':'行动失败',(match.winner?'时间耗尽，防守方守住了海岸。':'进攻方已同时控制两处据点 10 秒。')+'<br>击倒 '+p.kills+'　 阵亡 '+p.deaths+'　 夺点 '+p.caps,victory&&loadout.sector<5?'进入下一战区':'再次出击',()=>{if(victory&&loadout.sector<5)$('zone').selectedIndex++;$('zone').onchange();deploy()},true)
+ $('back').textContent='返回部署'
+}
+$('deploy').onclick=()=>{$('back').textContent='结束本局并返回部署';deploy()}
+$('back').onclick=menu
+addEventListener('blur',pause)
+document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
+addEventListener('contextmenu',e=>e.preventDefault())
+el.onmousedown=e=>{
+ if(state!=='playing')return
+ if(!document.pointerLockElement)el.requestPointerLock?.()?.catch(()=>{})
+ if(e.button===0)firing=tap=true
+ if(e.button===2)zoom=true
+}
+addEventListener('mouseup',e=>{if(e.button===0)firing=false;if(e.button===2)zoom=false})
+addEventListener('mousemove',e=>{
+ if(state!=='playing')return
+ const s=.0021*cam.fov/69
+ yaw-=e.movementX*s;pitch=clamp(pitch-e.movementY*s,-1.43,1.43)
+})
+addEventListener('keydown',e=>{
+ if(e.repeat)return
+ if(e.code==='KeyM'||e.code==='KeyT')options()
+ if(state!=='playing'){if(e.code==='Escape'&&state==='menu')$('pause').hidden=true;return}
+ keys[e.code]=true
+ if(e.code==='Tab')e.preventDefault()
+ if(e.code==='Escape')pause()
+ if(e.code==='KeyR')match.reload()
+ if(e.code==='KeyQ'){match.order=(match.order+2)%3-1;note(match.order<0?'小队自主行动':'小队前往 '+match.points[match.order].key)}
+ if(e.code==='KeyF'){match.pulse();note(match.scan?'侦察扫描已开启':'侦察冷却 '+Math.ceil(match.scanCd)+' 秒')}
+ if(e.code==='KeyG')match.toss(yaw,pitch)
+ if(e.code==='KeyE')match.use()
+ if(e.code==='Digit1'||e.code==='Digit2')match.switchTo(Number(e.key)-1)
+})
+addEventListener('keyup',e=>keys[e.code]=false)
+el.onwheel=()=>{if(state==='playing')match.switchTo(1-match.me.slot)}
+const pressed=k=>keys[k]?1:0
+function simulate(dt){
+ now+=dt
+ const me=match.me
+ const ax=pressed('KeyD')-pressed('KeyA'),az=pressed('KeyS')-pressed('KeyW')
+ yaw+=dt*1.8*(pressed('ArrowLeft')-pressed('ArrowRight'))
+ pitch=clamp(pitch+dt*(pressed('ArrowUp')-pressed('ArrowDown')),-1.43,1.43)
+ const aim=zoom&&!me.reload&&!me.heal&&me.hp>0
+ const run=!aim&&!!(keys.ShiftLeft||keys.ShiftRight)&&az<0&&!keys.KeyC
+ const dx=cos(yaw)*ax+sin(yaw)*az,dz=-sin(yaw)*ax+cos(yaw)*az
+ match.tick(dt,{dx,dz,yaw,pitch,aim,run,fire:firing||tap,low:keys.KeyC})
+ tap=false
+ const blend=1-Math.exp(-dt*14)
+ dash=lerp(dash,run&&me.hp?1:0,blend)
+ motion=lerp(motion,me.hp&&(ax||az)?1:0,blend)
+ ads=lerp(ads,Number(aim),blend);kick*=Math.exp(-dt*16);step=me.walk
+ hurt=max(0,hurt-dt);marker=max(0,marker-dt)
+ sway=lerp(sway,!me.hp?.96:me.low?.56:0,blend)
+ if(audio&&!mute&&footAt!==Math.floor(step/PI)){footAt=Math.floor(step/PI);burst(146,1,.17,0);burst(931,.23,.11,0,.021)}
+ if(match.winner!==null)finish()
+}
+function camera(){
+ const p=match.me
+ cam.position.set(p.x,ground(p.x,p.z)+1.59-sway+.029*motion*sin(step*2)*(1-ads),p.z)
+ cam.rotation.set(pitch+kick*.19,yaw+kick*(Math.random()-.5)*.14,!p.hp?.18:kick*.18,'YXZ')
+ cam.fov=lerp(69+dash*5,p.gun.fov,ads);cam.updateProjectionMatrix()
+}
+let last=performance.now(),elapsed=0
+function frame(timestamp){
+ let dt=clamp((timestamp-last)/1000,0,.12);last=timestamp
+ const playing=state==='playing'
+ if(audio)master.gain.setTargetAtTime(mute||!playing?0:.33,audio.currentTime,.045)
+ if(state==='paused'||state==='ended'){requestAnimationFrame(frame);return}
+ elapsed+=dt
+ oceanUniforms.time.value=windTime.value=elapsed;oceanUniforms.dusk.value=late?1:0
+ if(playing){
+  if(audio)surf.setTargetAtTime(.036,audio.currentTime,.1)
+  for(let left=dt;left>0&&state==='playing';left-=1/60)simulate(min(left,1/60))
+  camera()
+  units(match.players);particles(dt)
+  circles.forEach((mat,i)=>mat.color.set(match.points[i].owner?0xff723d:0x32ffdd))
+ }else{
+  train.position.x=-10+Math.sin(elapsed*.18)*3
+ }
+ for(const g of scenery)g.visible=g.position.distanceToSquared(cam.position)<105*105
+ const X=Math.round(cam.position.x/6)*6
+ const Z=Math.round(cam.position.z/6)*6,H=Math.round(cam.position.y/4)*4;sun.target.position.set(X,H,Z);sun.position.set(X+(late?34:46),H+(late?27:52),Z+(late?-72:-46))
+ display()
+ if(playing){
+  const p=match.me
+  if(p.hp)view(p,ads,kick,late,motion,elapsed)
+  feed=feed.filter(f=>f.until>now).slice(0,4);notices=notices.filter(f=>f.until>now)
+  paint(ctx,{match,cam,map,yaw,ads,marker,confirmed,hurt,from,hurtTime,now,notices,feed,name,keys,kit:kitNames[loadout.kit],grenade:grenadeNames[loadout.grenade],mute})
+ }
+ requestAnimationFrame(frame)
+}
+menu()
+window.battleState=()=>({state,team,yaw,pitch,blocks,time:match?.time,players:match?.players.map(({id,hp,x,z,goal,kills,armor,caps,ammo,slot,gear})=>({id,hp,x,z,goal,kills,armor,caps,ammo,slot,gear})),points:match?.points,...renderStats})
+frame(performance.now());$('loading').remove();window.ready=true
+
+

@@ -1,0 +1,270 @@
+// Street furniture, hand-built roadsters, gutters, planters and mailboxes
+function bicycle(x,y,z,turn,paint){
+ const g=group('自転車',x,y,z);g.rotation.order='ZXY';g.rotation.y=turn;g.rotation.x=-angle
+ const rim=0xa8afac,tire=0x28262a
+ for(let a of [-1,1]){
+ let X=.527*a
+ for(let [r,b,col] of [[.326,.022,tire],[.302,.012,rim],[.289,.004,black]]){
+ add(new T.TorusGeometry(r,b,7,56),X,.351,0,1,1,1,col,col===tire?plain:metal)}
+ D(X,.351,0,.039,.144,rim,metal,PI/2)
+ for(let j=0;j<28;j++){
+ let theta=j*PI/14
+ rod([X,.35,j%2?.034:-.034],[X+.295*cos(theta),.35+.295*sin(theta),0],.0024,rim,metal)
+ }
+ add(new T.TorusGeometry(.361,.017,6,41,PI*.9),X,.35,0,1,1,1,paint,enamel,0,0,.138)
+ for(let s of [-1,1])rod([X,.35,s*.048],[a>0?.36:-.231,.862,s*.017],.012,paint,enamel)
+ }
+ function frame(x,y,X,Y,r=.015,c=paint){rod([x,y,0],[X,Y,0],r,c,enamel)}
+ frame(-.527,.35,-.064,.301);frame(-.064,.301,.381,.76,.023)
+ frame(-.063,.303,-.241,.921,.017);frame(-.216,.81,.358,.806,.016)
+ frame(.382,.75,.319,.986,.021);frame(.319,.986,.423,1.048,.012,rim)
+ rnd(-.239,.962,0,.273,.062,.168,.026,0x3d2c21)
+ rod([.423,1.048,-.27],[.423,1.048,.27],.014,rim,metal)
+ for(let s of [-1,1]){
+ rod([.427,1.048,.245*s],[.311,1.051,.278*s],.021,tire)
+ cable([.334,1.051,s*.224],[.387,.781,0],.272,.005)
+ rod([-.061,.311,s*.092],[-.062,.311+.164*s,s*.094],.013,iron,metal)
+ B(-.062,.311+.164*s,s*.157,.104,.028,.116,black)
+ }
+ add(new T.TorusGeometry(.109,.015,5,32),-.062,.311,.067,1,1,1,iron,metal)
+ for(let h of [.264,.403])rod([-.526,.346,.076],[-.062,h,.076],.006,black)
+ for(let k=0;k<4;k++){
+ let y=.836+k*.067
+ for(let s of [-1,1]){
+ B(.58,y,.168*s,.312,.009,.009,iron,metal)
+ B(.58+s*.156,y,0,.009,.009,.336,iron,metal)
+ }}
+ for(let k=0;k<=8;k++)for(let s of [-1,1]){
+ B(.428+.038*k,.939,.168*s,.005,.218,.005,iron,metal)
+ B(.58+s*.156,.939,-.164+k*.041,.006,.218,.005,iron,metal)
+ }
+ rod([-.347,.319,.049],[-.39,.012,.19],.011,iron,metal)
+ flush('通学自転車');parent=model;blob(x,y,z,2.15,1.06,angle)
+ stop(x,z,.63,1.81)
+}
+bicycle(4.91,hill(14.36)+.127,14.36,1.59,0x254f65)
+
+bicycle(4.93,hill(37.1)+.123,37.1,-1.54,0xd5c7a3)
+for(let z of [6.29,17.34,19.72,26.1,28,34.1,42.7]){
+ let x=4.998,y=hill(z)+.122
+ D(x,y+.209,z,.202,.382,0x935f42,plain)
+ D(x,y+.392,z,.227,.083,0xb68566)
+ D(x,y+.437,z,.188,.015,0x2f2921)
+ for(let i=0;i<14;i++){
+ let a=i*2.4
+ rod([x,y+.421,z],[x+cos(a)*.17,y+.592+rand()*.13,z+sin(a)*.176],.008,0x54744a)
+ }
+ for(let i=0;i<18;i++){
+ let a=i*2.4,xx=x+cos(a)*.172,zz=z+sin(a)*.17,Y=y+.64+rand()*.074
+ add(sprigCard,xx,Y,zz,.23,.352,1,0xdffe9a,leaf,-1.3,a)
+ if(i%2)for(let j=0;j<12;j++){
+ let b=j*2.4
+ add(low,xx+cos(b)*.053,Y+.031+j*.006,zz+sin(b)*.05,.035,.028,.037,pick([0x8896ed,0x677ee7,0x98b7f4,0xcaabfe]))
+ }}
+ stop(x,z,.36,.36);blob(x,y,z,.89,.79,angle)
+}
+for(let i=0;i<390;i++){
+ let z=R(3.58,43),x=pick([R(-3.39,-3.19),R(2.78,3.18),R(4.62,5.29)]),y=hill(z)+(x>3.35?.128:x< -3.26?.028:.007)
+ let c=pick([0x987446,0x93734d,0xb69b5b,0x878936,0x675635])
+ add(low,x,y,z,R(.017,.053),.005,R(.013,.039),c,plain,-angle,R(0,PI))
+}
+for(let z of [8,31,54]){
+ let y=hill(z)
+ for(let h of [.44,.61,1.63,1.952,2.145])D(4.91,y+h,z,.189,.038,iron,metal)
+ B(4.912,y+1.8,z+.175,.2,.276,.039,white)
+ sign(4.91,y+1.821,z+.198,.19,.249,'七里ガ浜|2−19|鎌倉市','#19645c','#fff7e6')
+ for(let j=0;j<9;j++)D(4.91,y+.69+j*.093,z,.178,.092,j%2?0xeeac11:0x242626)
+ for(let i=0;i<2;i++)rod([4.719+i*.034,y+.16,z],[4.719+i*.034,y+4.38,z],.015,black)
+ cable([4.72,y+4.38,z],[5.12,y+5.41,z],.66,.021)
+}
+for(let i=0;i<12;i++){
+ let y=1.1+i*.103
+ B(4.682,y,3.23,.449,.015,.041,0x939590,metal)
+}
+for(let x of [4.69,5.65]){
+ B(x,1.038,3.223,.684,1.55,.029,0xb3b7b0,metal)
+ B(x,.988,3.248,.654,1.433,.018,0xb5b9b2,metal)
+ for(let s of [-1,1]){
+ D(x-.315,1.004+.455*s,3.272,.023,.126,0x939791,metal)
+ D(x+.303,1.004+.49*s,3.271,.017,.029,0x676c70,metal,PI/2)
+ }
+ for(let j=0;j<7;j++)B(x,1.318+j*.041,3.263,.369,.015,.023,0x676866,metal)
+ B(x+.213,.822,3.284,.032,.191,.052,0x555654,metal)
+ sign(x,.918,3.268,.263,.16,'高圧注意','#f3d84e','#290e08')
+ sign(x,.617,3.268,.36,.132,'江ノ島電鉄','#f2eee4','#344040')
+}
+for(let j of [-1,1]){
+ let x=j*4.45,z=-2.38*j
+ for(let y of [1.04,1.54,2.17,2.55,3.45]){
+ D(x,y,z,.083,.052,iron,metal)
+ B(x+.07,y,z,.07,.052,.043,iron,metal)
+ }
+ for(let y of [2.74,3.21]){
+ for(let k=0;k<19;k++){
+ let a=k*2.4,r=.024*sqrt(k)
+ D(x+r*cos(a),y+r*sin(a),z+.168,.009,.006,0x4a1112,metal,PI/2)
+ }}
+ cable([x,2.61,z-.056],[x+.06,3.01,z],.28,.017)
+ B(x-.136,.967,z-.15,.159,.447,.154,0xc5c4b7,metal)
+ D(x,4.287,z,.042,.044,iron,metal)
+ for(let i=0;i<4;i++)D(x+.089*(i%2?1:-1),.348,z+(i<2?.12:-.12),.022,.031,iron,metal)
+}
+flush('日坂の小物')
+
+// Glazed balconies, rainwater pipes, vents and roof aerials
+const windows=Array.from({length:5},(_,index)=>{
+ let texture=canvas(512,512,(a,w,h)=>{
+ let g=a.createLinearGradient(0,0,0,512);g.addColorStop(0,'#23323a');g.addColorStop(.3,'#91a19c');g.addColorStop(1,'#3a4449');a.fillStyle=g;a.fillRect(0,0,w,h)
+ a.fillStyle='#1b2529';a.fillRect(21,16,474,481)
+ for(let j=0;j<2;j++){
+ let u=j*237+20,W=[172,231,64,191,75][(index+j)%5]
+ for(let i=0;i<W;i++){
+ let bright=104+sin(i*.286)*21+sin(i*.124)*17
+ a.fillStyle='rgb('+bright+','+(bright+4)+','+(bright+1)+')'
+ a.fillRect(u+(j?236-i:i),21,1,460+sin(i*.266)*2)
+ }
+ if(index%2===1){
+ for(let i=0;i<(index===1?46:17);i++){
+ a.fillStyle='#798887';a.fillRect(u,20+10*i,237,8)
+ a.fillStyle='#bcc4bc';a.fillRect(u,20+10*i,237,2)
+ }}
+ }
+ a.fillStyle='#344149';a.fillRect(249,0,14,512);a.fillRect(0,119,512,13)
+ a.fillStyle='#c6c2ac';a.fillRect(252,0,2,512);a.fillRect(0,129,512,1)
+ })
+ return mat('障子・ブラインド'+index,1,{map:texture,roughness:.169,metalness:.32,envMapIntensity:.91})
+})
+function facade(x,y,z,w,h,d,k){
+ let front=z-d/2,rear=z+d/2
+ for(let s of [-1,1]){
+ let X=x+s*(w/2+.073)
+ D(X,y+h*.47,front+.227,.053,h*1.05,0xb0a699,metal)
+ for(let i=0;i<5;i++)D(X,y+.91+i*1.109,front+.227,.063,.033,iron,metal)
+ B(X,y+h-.15,z,.138,.12,d+.14,0x81796b)
+ for(let j=0;j<2;j++){
+ let Y=y+1.68+j*h/2
+ for(let q of [-1,1])add(quad,X+s*.086,Y,z+q*d*.145,d*.267,1.217,1,0xefefef,windows[(k+2*j+(q===1?2:0))%5],0,s*PI/2)
+ B(X+s*.135,Y-.686,z,.34,.067,d*.636,0xc7bfb0,metal)
+ B(X+s*.059,Y+.17,z+d*.387,.211,.319,.43,0xc3bcb1)
+ for(let a=0;a<6;a++)B(X+s*.18,Y+.05+a*.041,z+d*.387,.032,.017,.392,0x575656,metal)
+ for(let q of [-1,1])add(quad,x+s*w*.239+q*w*.08,Y,front-.184,w*.152,1.64,1,white,windows[(k+j+(s===1?2:0))%5],0,PI)
+ }
+ B(x+s*w*.411,y+3.55,rear+.072,.142,7,.136,0xd1c9b7)
+ }
+ for(let j of [-1,1]){
+ let X=x+j*w*.235
+ B(X,y+4.732,rear+.065,w*.344,1.61,.138,0x6d706b)
+ add(quad,X,y+4.72,rear+.142,w*.328,1.49,1,white,windows[(k+(j>0?3:0))%5])
+ B(X,y+5.601,rear+.241,w*.382,.088,.53,0x655f58)
+ }
+ B(x,y+3.625,rear+.385,w*.864,.166,.926,0xe1dbca,cement)
+ for(let j=0;j<33;j++)B(x+(j/32-.5)*w*.838,y+4.166,rear+.783,.024,1.054,.031,iron,metal)
+ B(x,y+4.69,rear+.783,w*.851,.054,.052,iron,metal)
+ let cx=x+.31*w
+ D(cx,y+h+1.219,z,.025,3.48,iron,metal)
+ B(cx,y+h+2.626,z,.075,.069,1.97,iron,metal)
+ for(let j=0;j<9;j++)B(cx,y+h+2.67,z-.93+j*.238,1.01-.058*j,.019,.021,iron,metal)
+ cable([cx,y+h+2.58,z],[x-w*.501,y+h-.13,rear],.97,.013)
+ for(let j=0;j<3;j++){
+ let X=x-w*.33+j*.49
+ B(X,y+4.17,rear+.849,.424,1.019,.044,[0xcbc3b3,0x47677d,0xeee6d7][(j+k)%3],plain,0,0,.031*j)
+ }
+}
+for(let i=0;i<7;i++){
+ if(i===0)facade(-10.2-i*9.77,i<6?2.49:0,7.95,7.3,6.08,6.5,i)
+ let z=29.1+i*10.2
+ facade(-10.9,hill(z)+2.41,z,8,6.1,7.51,i)
+}
+for(let i=0;i<3;i++){
+ let y=4.75+3.3*i
+ for(let j=0;j<3;j++){
+ let z=11.13+3*j
+ for(let k of [-1,1])add(quad,7.289,y,z+k*.621,1.169,1.637,1,white,windows[(j+2*i)%5],0,-PI/2)
+ B(7.122,y-.931,z,.833,.099,2.81,white,cement)
+ B(6.793,y-.312,z,.058,.055,2.74,iron,metal)
+ for(let k=0;k<15;k++)B(6.793,y-.614,z+k*.192-1.344,.036,.606,.028,0x706659,metal)
+ }
+}
+for(let z of [9.92,12.85,19.38]){
+ D(7.296,5.86,z,.099,10.07,0xbfb5a4,metal)
+ for(let j=0;j<9;j++)D(7.296,1.479+j,z,.113,.045,iron,metal)
+}
+for(let j=0;j<6;j++){
+ let x=8.96+j*3.22
+ for(let k=0;k<3;k++)for(let s of [-1,0,1])add(quad,x+s*.892,4.75+k*3.3,9.168,.812,1.724,1,white,windows[(j+k)%5],0,PI)
+}
+sign(13.121,10.576,9.11,5.9,1.419,'鈴 木 病 院    ✚','#ebece6','#235472',PI)
+for(let i=0;i<6;i++){
+ let x=95.52+i*7.761
+ B(x,3.357,3.374,1.431,.559,.18,0x33433f,metal)
+ for(let s of [-1,1])D(x+s*.587,3.796,3.374,.017,.418,iron,metal)
+ sign(x,3.418,3.278,1.369,.316,'鎌倉高校前　EN08','#eeeade','#14252c',PI)
+ sign(x,3.177,3.278,1.369,.147,'KAMAKURAKŌKŌMAE','#12543c','#f8f7ee',PI)
+}
+for(let i=0;i<44;i++){
+ let x=93+i
+ for(let s of [-1,1])B(x,4.25,3.927+s*1.3,.068,.126,2.7,wood,bark,s*.215)
+ B(x,3.91,2.178,.086,.129,1.851,wood)
+}
+for(let i=0;i<11;i++){
+ let x=93+i*4
+ cable([x,3.844,2.715],[x+4,3.844,2.715],.226,.017)
+ B(x,3.519,2.88,.313,.39,.338,0x988674,metal)
+ for(let k=0;k<7;k++)B(x,3.393+k*.037,2.698,.21,.014,.01,0x514e4b)
+}
+flush('家屋・窓・駅舎')
+
+// Street continuing around the bend and wooded ridgeline
+for(let i=0;i<24;i++){
+ let X=R(-36,36),z=R(94,117)
+ tree(X,hill(z)-2,z,R(6,13))
+}
+B(0,10.5,90.8,33,3.66,1.83,0xb5aca1,japan)
+for(let x=-17;x<17;x+=.77){
+ bush(x,12.32,89.96,1.17,1.43,18)
+ if(abs(x)>4&&Math.floor(x)%3===0)tree(x,12.1,90,R(6,10))
+}
+B(0,11.617,88.3,12,.083,.081,white,metal)
+for(let x=-6;x<=6;x+=2)D(x,10.962,88.3,.063,1.4,white)
+for(let x of [-3,-1.5,0,1.5,3]){
+ B(x,12.13,88.38,.976,.562,.055,0xe0ad0d)
+ sign(x,12.14,88.349,.82,.49,'❯ ❯','#ffbe23','#272831',PI)
+}
+for(let j=0;j<2;j++){
+ let X=5.83+.8*j
+ B(X,1.07,2.343,.074,2.12,.063,white)
+}
+for(let y of [.46,.988,1.72,2.076])B(6.23,y,2.34,.891,.051,.056,white)
+for(let i=0;i<14;i++)B(5.862+.056*i,1.34,2.34,.011,1.57,.012,iron,metal)
+sign(6.222,1.617,2.396,.758,.459,'立入禁止|線路内に入らないで','#f2eddc','#a7241c')
+for(let x of [-6.15,-5.44])D(x,1.068,-3.063,.033,2.17,white)
+B(-5.788,1.68,-3.072,.842,.823,.072,0x4e8381)
+sign(-5.787,1.863,-3.03,.804,.342,'鎌倉高校前|KAMAKURAKOKOMAE','#19584e','#fff9ed')
+sign(-5.787,1.486,-3.03,.804,.33,'駅　→   100m','#f5f0e6','#144a49')
+for(let i=0;i<8;i++){
+ let x=-5.77+.346*i
+ for(let z of [-4.567,-13.56]){
+ B(x,z< -9?.109:.013,z,.336,.031,.35,0xefbb39)
+ for(let j=0;j<4;j++)for(let k=0;k<4;k++)D(x-.121+j*.08,z< -9?.132:.035,z-.12+k*.08,.017,.016,0xffcd4f)
+ }}
+for(let s of [-1,1]){
+ let z=2.236
+ for(let i=0;i<12;i++){
+ let x=s*(6.5+i*1.54)
+ if(i%3===0){
+ D(x,.546,z,.055,1.47,0x627676,metal)
+ for(let y of [.417,.78,1.177])B(x+s*2.31,y,z,4.694,.037,.037,0x83928e,metal)
+ }
+ }
+}
+for(let j=0;j<2;j++){
+ let x=j===0?10.94:14.48
+ for(let k=0;k<4;k++)D(x+.24*k,.57,7.344,.037,1.289,0x8c8d85,metal)
+ for(let i=0;i<7;i++)B(x+.363,.2+i*.145,7.36,.95,.113,.04,0x715642,bark)
+}
+for(let x of [-6.2,149,151,-32,-84])for(let j=0;j<5;j++)bush(x+j*.475,.148,3.11,.45,.48,11)
+flush('沿線・街路樹')
+
+
+
+

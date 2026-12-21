@@ -1,0 +1,72 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>潮线突破 · 镰仓高校前  |  BREAKTHROUGH</title>
+<style>
+*{box-sizing:border-box;user-select:none}
+:root{--cyan:#6ff4df;--accent:var(--cyan);--orange:#ff9866;--line:#d9f6ff3a;--dim:#b1c3c8;--dark:#071722}
+body{margin:0;overflow:hidden;background:var(--dark);color:#f5f8f4;font:14px Arial,"Microsoft YaHei UI",sans-serif}
+canvas{display:block}button{font:inherit;color:inherit;background:#10222bc9;border:1px solid var(--line);border-radius:3px;cursor:pointer;transition:.16s;white-space:nowrap}
+button:hover{background:#28414b;border-color:#ffffffbf}button:focus-visible{outline:2px solid white;outline-offset:2px}
+button.sel{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,#091720e0);box-shadow:inset 0 -2px var(--accent)}
+[hidden]{display:none!important}
+#loading,#hud,#menu,#pause{position:fixed;inset:0}
+#loading{z-index:10;display:grid;place-content:center;text-align:center;background:radial-gradient(ellipse at 65% 30%,#183d50,#07131b 66%);font:700 16px monospace;letter-spacing:4px}
+#loading:after{content:'';margin:24px auto;height:3px;width:230px;background:linear-gradient(90deg,#16383f 25%,var(--cyan),#16383f 75%) 0 50% /200%;animation:load 1s linear infinite}
+@keyframes load{to{background-position:200% 50%}}
+#menu{padding:0 5vw;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(90deg,#04111bef 0%,#071925d9 24%,#06172599 41%,transparent 71%),linear-gradient(0deg,#03121de0,transparent 22%,transparent 82%,#06152280)}
+header,footer,.row,.between,.tools{display:flex;align-items:center}
+header,footer,.between{justify-content:space-between}
+header,footer{position:absolute;left:5vw;right:5vw}
+header{top:4.5vh}footer{bottom:3.8vh;padding-top:16px;border-top:1px solid var(--line);color:#d2dfe2;font-size:12px}
+.brand{display:flex;align-items:center;font:bold 15px Arial;letter-spacing:3px;gap:14px}
+.brand svg{width:40px;color:var(--cyan)}
+.tools{gap:8px}.tools button{padding:9px 16px;font-size:12px;background:#081b27ba}
+.tools button:hover{border-color:white}
+#panel{width:min(526px,49vw)}
+.kicker{font:700 12px Consolas,monospace;letter-spacing:3px;color:var(--accent)}
+h1{font-size:clamp(46px,8.2vh,88px);line-height:1;margin:13px 0 15px;font-weight:1000;letter-spacing:.04em;transform:skewX(-7deg)}
+h1:after{content:'';height:.8em;width:.1em;display:inline-block;transform:skewX(-13deg);background:var(--accent);box-shadow:.17em 0 var(--accent);margin-left:.23em}
+#task{color:#e1eaeb;font-size:14px;line-height:1.6;min-height:22px;text-shadow:0 1px 4px #000}
+.row{gap:7px}.row button{flex:1;min-width:0;padding:12px 2px;font-weight:bold}
+#teams{margin:clamp(14px,3vh,36px) 0 0}
+#teams button{display:flex;justify-content:center;align-items:center;gap:12px;font-size:16px}
+#teams small{font:11px Consolas;letter-spacing:2px;opacity:.8}
+label{display:block;margin:clamp(12px,2.4vh,25px) 0 9px;color:#dde9ec;font-size:12px;letter-spacing:.1em}
+label span{float:right;letter-spacing:1px;font:12px Consolas,monospace;color:#cedcdd}
+#guns button{font:bold 14px Arial;padding:6px 3px 9px}#guns svg{width:95%;height:35px;display:block;margin:auto;fill:currentColor}
+#guns small{display:block;margin-top:4px;font:12px 'Microsoft YaHei UI',sans-serif;opacity:.83}
+#gear{display:grid;grid-template-columns:2fr 3fr;gap:18px}
+#gear button{font-size:13px}#gear .row{gap:4px}
+.action{display:flex;align-items:center;justify-content:space-between;width:100%;background:var(--accent);color:#07242b;border:0;padding:15px 21px;font-size:18px;font-weight:900;letter-spacing:3px;margin-top:clamp(18px,3.2vh,36px)}
+.action:hover{background:white}.action span{font:700 13px Consolas,monospace;letter-spacing:2px}
+.location{position:absolute;bottom:14%;right:5vw;text-shadow:0 2px 6px #031720;text-align:right;border-right:3px solid var(--cyan);padding-right:18px}
+.location b{display:block;font-size:24px;letter-spacing:3px;margin-bottom:6px}.location span,footer span{font:12px Consolas,monospace;letter-spacing:2px}
+#hud{width:100%;height:100%;pointer-events:none}
+#pause{display:grid;place-items:center;background:#03131faa;backdrop-filter:blur(6px)}
+#pause article{padding:32px;background:#081822f2;border:1px solid var(--line);width:min(480px,94vw);box-shadow:0 20px 90px #0005}
+h2{font-size:36px;margin:12px 0}#info{line-height:2;color:#d9e7e9;margin:16px 0}#back{width:100%;padding:12px;margin-top:9px}
+@media(max-height:740px){header{top:2vh}footer{bottom:2vh;padding-top:8px}#teams,label,.action{margin-top:12px}h1{margin:6px 0 9px;font-size:45px}#guns svg{height:28px}.row button{padding:9px 2px}.action{padding:11px 17px}}
+@media(max-width:990px){#panel{width:min(570px,89vw)}.location,footer span{display:none}#menu{background:linear-gradient(90deg,#03121eee,#03121e99 60%,#03121e23)}}
+@media(max-height:605px),(max-width:510px){header,footer{display:none}#menu{overflow:auto;justify-content:start;padding:20px 4vw}#gear{grid-template-columns:1fr;gap:0}#guns small{font-size:10px}#task{font-size:12px}}
+#selectors{display:flex;gap:8px;margin-top:14px}#mode{flex:1.15}select{background:#10242dee;border:1px solid #8bb3b8aa;color:white;flex:1;min-width:0;font:600 13px "Microsoft YaHei";padding:9px;border-radius:2px}#zone{flex:1.6}
+@media(max-height:780px){#teams,label,.action{margin-top:10px}h1{font-size:40px;margin:7px 0}#selectors{margin-top:8px}}
+</style></head><body>
+<div id="loading">正在载入镰仓海岸</div>
+<section id="menu">
+<header><div class="brand"><svg viewBox="0 0 48 36"><path d="M1 25L18 4l10 13 5-6 14 14H34L18 11 7 25zM1 30q6-5 12-1t12 0 12 0 10 0v5q-5 4-10 0t-12 0-12 0-12 0z" fill="currentColor"/></svg>KAMAKURA</div>
+<div class="tools"><button id="light">光照　傍晚</button><button id="sound">声音　开</button><button id="help">操作说明</button></div></header>
+<div id="panel">
+<div class="kicker">BREAKTHROUGH　 /　 10 × 10</div>
+<h1>潮线突破</h1><div id="task"></div>
+<div class="row" id="teams"></div>
+<div id="selectors"><select id="mode" aria-label="战役模式"><option value="sector">区域突破</option><option value="conquest">全境征服</option></select><select id="zone" aria-label="战区"></select><select id="spawnPick" aria-label="部署路线"><option>主力路线</option><option>侧翼路线</option><option>迂回路线</option></select><select id="level" aria-label="难度"><option>标准</option><option selected>老兵</option><option>极限</option></select></div>
+<label>主武器<span id="stats"></span></label><div class="row" id="guns"></div>
+<div id="gear"><div><label>投掷物 × 2</label><div class="row" id="grenades"></div></div><div><label>战术装备</label><div class="row" id="kits"></div></div></div>
+<button class="action" id="deploy">进入战场<span>DEPLOY　 ❯❯</span></button>
+</div>
+<div class="location"><b>镰仓高校前</b><span>七里滨　 /　 ROUTE 134</span></div>
+<footer>Q 切换小队目标　 /　 F 侦察扫描　 /　 按住 V 查看全图<span>ENODEN　—　SHICHIRIGAHAMA</span></footer>
+</section>
+<canvas id="hud" hidden></canvas>
+<section id="pause" hidden><article><div class="kicker" id="sub"></div><h2 id="title"></h2><div id="info"></div><button class="action" id="resume"></button><button id="back">结束本局并返回部署</button></article></section>
+<script>window.isBreakthrough=true;window.pack=PACKED;</script><script>BUNDLE</script></body></html>
+
+

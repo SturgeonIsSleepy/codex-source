@@ -1,0 +1,165 @@
+
+// Shichirigahama 2-chome, local distance d grows eastward. Anchors from GSI survey/marks.json.
+function alignment(p){
+ let slopes=p.map(([x,y],i)=>{
+ let a=p[max(0,i-1)],b=p[min(i+1,p.length-1)]
+ if((y-a[1])*(b[1]-y)<=0)return 0
+ return 2*(b[1]-y)*(y-a[1])/((b[1]-y)*(x-a[0])+(y-a[1])*(b[0]-x))
+ })
+ return x=>{
+  if(x<=p[0][0])return p[0][1]
+  for(let i=0;i<p.length-1;i++){
+   let [a,y]=p[i],[b,z]=p[i+1]
+   if(x>b)continue
+   let t=(x-a)/(b-a)
+   return y+(z-y)*t*t*(3-2*t)+(b-a)*t*(1-t)*((1-t)*slopes[i]-t*slopes[i+1])
+  }
+  return p.at(-1)[1]
+ }
+}
+const lowZ=alignment([[3,18.1],[9,18.1],[23,21.48],[33,22.75],[51,23.05],[91,24.48],[123,23.84],[157,22.36],[184,20.46],[215,21.22],[247,24.43]])
+const lowY=alignment([[3,1.842],[5.34,1.842],[12,2.913],[23,4.997],[41,7.245],[66,8.99],[91,9.143],[123,7.98],[157,7.814],[184,6.857],[213,6.657],[250,6.22]])
+const highZ=alignment([[30,22.56],[36,23.02],[42,26.04],[55,39.75],[65,47.68],[78,50],[116,55.94],[145,59.16],[171,63.93],[196,66.35],[218,68.73],[234,74],[258,102]])
+const highY=alignment([[31,6.103],[39,7.11],[44,7.73],[56,9.817],[65,11.383],[90,14.12],[116,16.37],[145,19.645],[171,22.42],[196,23.84],[218,25.21],[234,27.44],[258,31]])
+const roadBottom=(d,z)=>lowY(d)+.122*(z-lowZ(d))*clamp((20-d)/14,0,1)
+const roadTop=(d,z)=>lerp(roadBottom(d,z),highY(d),T.MathUtils.smoothstep(d,42,52))
+const lowWidth=d=>3.03+2.74*(1-T.MathUtils.smoothstep(d,7,23))
+const highWidth=d=>3.317+1.498*T.MathUtils.smoothstep(d,35,48)*(1-T.MathUtils.smoothstep(d,53,67))
+const stairD=147.8,land0=lowZ(stairD)+3.044,land1=highZ(stairD)-3.337
+const stairBase=lowY(stairD),stairRise=highY(stairD)-stairBase
+const stepH=stairRise/72,run=(land1-land0)/6
+function stairY(z,smooth=false){
+ let a=clamp((z-land0)/run,0,6),flight=Math.floor(a)
+ let y=clamp((a-flight)*run-.548,0,3.58)*12/3.58
+ return stairBase+stepH*(12*flight+(smooth?y:Math.floor(y+.0001)))
+}
+function streetHeight(d,z){
+ if(d<5.34)return hill(z)
+ if(abs(d-stairD)<2.09&&z>land0-.08&&z<land1+.08)return stairY(z,true)
+ if(d>=37&&z>(lowZ(d)+highZ(d))*.5)return roadTop(d,z)
+ return roadBottom(d,z)
+}
+function streetAllowed(d,z){
+ if(d>219||d<3.62)return false
+ if(abs(d-stairD)<1.287&&z>land0-.61&&z<land1+.61)return true
+ return abs(z-lowZ(d))<lowWidth(d)-.242||d>36&&abs(z-highZ(d))<highWidth(d)-.24
+}
+const hamastone=mat('大谷石',2.1,{},'concrete_wall_007'),lane=mat('細街路',3.17,{},'asphalt_02')
+function ribbon(name,a,b,func,mat,col,step=.75,uvUnit=mat.unit){
+ const pp=[],uv=[],idx=[],cc=[],m=new T.Color(col)
+ const count=Math.ceil((b-a)/step)
+ for(let j=0;j<=count;j++){
+ let d=lerp(a,b,j/count),verts=func(d),k=j*2
+ for(let t=0;t<2;t++){
+ let [x,y,z]=verts[t];pp.push(x,y,z);uv.push(d/uvUnit,(abs(verts[0][2]-verts[1][2])<.8?y:z)/uvUnit);cc.push(m.r,m.g,m.b)
+ }
+ if(j<count)idx.push(k,k+2,k+1,k+1,k+2,k+3)
+ }
+ let g=new T.BufferGeometry()
+ g.setAttribute('position',new T.Float32BufferAttribute(pp,3));g.setAttribute('color',new T.Float32BufferAttribute(cc,3));g.setAttribute('uv',new T.Float32BufferAttribute(uv,2));g.setIndex(idx);g.computeVertexNormals()
+ let mesh=new T.Mesh(g,mat);mesh.name=name;mesh.castShadow=mesh.receiveShadow=true;model.add(mesh)
+}
+function strip(name,a,b,Z,Y,width,top=false){
+ const bounds=(d,s)=>Z(d)+width(d)*s
+ ribbon(name,a,b,d=>[-1,1].map(s=>[-d,Y(d,bounds(d,s))+(top?.006:0),bounds(d,s)]),top?road:lane,top?0xc6c3c2:0xb6b7b7,.34)
+ for(let s of [-1,1]){
+ let start=top?(s===1?41:46):5.37
+ for(let d=start+.49;d<b;d+=.98){
+ if((!top&&s>0&&d>35&&d<46)||(abs(d-stairD)<1.728&&((!top&&s>0)||(top&&s<0))))continue
+ let z=bounds(d,s)-s*.164,y=Y(d,z),prev=bounds(d-.49,s)-s*.164,next=bounds(d+.49,s)-s*.164,dz=next-prev
+ let angle=atan2(dz,.98),len=Math.hypot(dz,.98),slope=atan2(Y(d+.49,next)-Y(d-.49,prev),len)
+ B(-d,y-.03,z,len-.009,.105,.326,0xdfddce,stone,0,angle,-slope)
+ if(Math.floor(d)%6===2){
+ B(-d,y+.022,z,.572,.012,.247,black,plain,0,angle,-slope)
+ for(let i=-5;i<=5;i++)B(-d+i*.05*cos(angle),y+.034-i*.05*sin(slope),z-i*.05*sin(angle),.023,.023,.242,iron,metal,0,angle,-slope)
+ }else if(d<80||d%3<1){
+ for(let k of [-1,1])B(-d+k*.318*cos(angle),y+.025-k*.318*sin(slope),z-k*.318*sin(angle),.086,.009,.027,0x41382c,plain,0,angle,-slope)
+ }
+ }
+ }
+ for(let d=top?49:21;d<b;d+=19.5){
+ let z=Z(d)+sin(d)*.9,y=Y(d,z)+.016
+ let a=atan2(Y(d+.1,z)-Y(d-.1,z),.2)
+ D(-d,y,z,.352,.018,0x594d42,metal,0,-a)
+ for(let r of [.164,.272,.332])add(new T.TorusGeometry(r,.008,4,36),-d,y+.012,z,1,1,1,iron,metal,PI/2,a,-a)
+ for(let i=0;i<18;i++){
+ let theta=i*PI/9
+ D(-d+.224*cos(theta),y+.013-.224*cos(theta)*sin(a),z+.224*sin(theta),.019,.009,0x282826,plain,0,-a)
+ }}
+ flush(name+' 側溝')
+}
+strip('線路沿いの道',5.335,245,lowZ,roadBottom,lowWidth)
+strip('高台の道',37,245,highZ,roadTop,highWidth,true)
+const lowerSea=d=>lowZ(d)-lowWidth(d),lowerLand=d=>lowZ(d)+lowWidth(d)
+const upperSea=d=>highZ(d)-highWidth(d),upperLand=d=>highZ(d)+highWidth(d)
+function groundStrip(a,b,from,to,Y0,Y1,mat,col){
+ ribbon('造成地',a,b,d=>[[-d,Y0(d),from(d)],[-d,Y1(d),to(d)]],mat,col,.49)
+}
+function retaining(a,b,Z,A,B,sign=1,mat=hamastone,color=0xd5cbbc){
+ ribbon('擁壁',a,b,d=>{
+ let p=[[-d,A(d),Z(d)],[-d,B(d),Z(d)]]
+ return sign===1?p:p.reverse()
+ },mat,color,.48)
+}
+const seaPlot=d=>roadBottom(d,lowerSea(d))+.046
+groundStrip(5.34,245,()=>2.714,lowerSea,seaPlot,seaPlot,lawn,0xa89c73)
+retaining(5.34,245,()=>2.714,()=>-.31,seaPlot,1,block)
+groundStrip(5.34,37,lowerLand,()=>106,d=>roadBottom(d,lowerLand(d)),d=>max(11,lowY(d)+6),lawn,0xcabd90)
+groundStrip(37,245,upperLand,()=>133,d=>roadTop(d,upperLand(d)),d=>highY(d)+4.3,lawn,0xc2b787)
+for(let [a,b] of [[45.42,stairD-7.54],[stairD+7.54,245]]){
+ let lip=d=>min(highY(d)-lowY(d)-.1,1.677)
+ let m=d=>lerp(lowerLand(d),upperSea(d),.37)
+ groundStrip(a,b,lowerLand,m,d=>lowY(d)+lip(d),d=>lowY(d)+lip(d)+.2,lawn,0x90915e)
+ retaining(a,b,lowerLand,d=>lowY(d)-.13,d=>lowY(d)+lip(d),1,aged)
+ groundStrip(a,b,m,upperSea,highY,highY,lawn,0xc7b886)
+ retaining(a,b,m,d=>lowY(d)+lip(d),highY,1,block)
+}
+
+for(let side of [-1,1]){
+ let a=stairD+side*1.529,b=stairD+side*7.55
+ // Tie the banks into the flights, all the way down to the bottom street.
+ for(let i=0;i<32;i++){
+ let t=i/32,v=(i+1)/32
+ const coord=(d,k)=>lerp(lowerLand(d),upperSea(d),k)
+ const y=(d,k)=>{
+ let z=coord(d,k),profile=stairY(z,true)-.139
+ let h=k<.37?lowY(d)+1.71:highY(d)
+ return lerp(profile,h,T.MathUtils.smoothstep(abs(d-stairD),1.55,7.54))
+ }
+ groundStrip(min(a,b),max(a,b),d=>coord(d,t),d=>coord(d,v),d=>y(d,t),d=>y(d,v),lawn,0x8b904a)
+ }
+ let a1=min(a,b),b1=max(a,b)
+ retaining(a1,b1,lowerLand,d=>lowY(d)-.32,d=>lowY(d)+1.72*T.MathUtils.smoothstep(abs(d-stairD),1.55,7.54),1,aged)
+}
+const stairCol=0xd4d0c1
+for(let k=0;k<6;k++){
+ let z=land0+run*k
+ let y=stairBase+k*stepH*12
+ B(-stairD,y-.117,z+.275,3.08,.231,.55,stairCol,stone)
+ for(let i=0;i<12;i++){
+ let Z=z+.548+(i+.5)*3.58/12,Y=y+i*stepH
+ B(-stairD,Y-.155,Z,3.08,.308,3.58/12+.007,stairCol,stone)
+ for(let s of [-1,1])B(-stairD,Y+.003,Z+s*.122,2.987,.009,.017,0x817667)
+ }
+ let after=run-4.128
+ B(-stairD,y+12*stepH-.16,z+4.128+after*.5,3.08,.319,after+.01,stairCol,stone)
+ for(let s of [-1,1]){
+ let X=-stairD+1.391*s
+ for(let u of [0,.548,2.34,4.128,run]){
+ let zz=z+u,Y=stairY(zz,true)
+ D(X,Y+.425,zz,.032,.984,0x878579,metal)
+ D(X,Y+.05,zz,.071,.136,0x746f65,metal)
+ }
+ for(let H of [.578,.913]){
+ rod([X,y+H,z],[X,y+H,z+.548],.032,iron,metal)
+ rod([X,y+H,z+.548],[X,y+12*stepH+H,z+4.128],.032,iron,metal)
+ rod([X,y+12*stepH+H,z+4.128],[X,y+12*stepH+H,z+run],.032,iron,metal)
+ }
+ for(let i=0;i<8;i++){
+ let zz=z+(i+.5)*run/8,Y=stairY(zz,true)
+ B(-stairD+s*1.62,Y-3.98,zz,.241,8.53,run/8+.007,0xb3ada1,aged)
+ }
+ }}
+flush('海へ降りる階段')
+
+

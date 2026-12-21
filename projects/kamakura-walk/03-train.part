@@ -1,0 +1,234 @@
+// masonry module
+slope(5.95,53.85,1.12,94.3,0xb3ab9c,aged,.77,1.68)
+for(let z=6.81;z<95;z+=3.06)B(5.48,hill(z)+.51,z,.28,1.09,.29,0x989693,stone)
+for(let x of [53])slope(x,56.2,94,95.6,0xafa895,lawn,-.17,1)
+tree(-6.34,2.6,4.24,3.83);tree(6.83,1,17.33,3.3);tree(6.75,1,27,4.4)
+flush('日坂・植栽')
+
+// Enoden two-car set
+const coachGlass=mat("江ノ電・窓",1,{roughness:.063,metalness:.89,envMapIntensity:1.68});let train=group('江ノ電 1000形')
+let headlight=mat('headlight',1,{emissive:0xffcf88,emissiveIntensity:4.8})
+
+const pane=mat('客室ガラス',1,{metalness:.52,roughness:.045,envMapIntensity:1.21,transparent:true,opacity:.427,depthWrite:false,side:T.DoubleSide})
+const gasket=mat('窓枠',1,{roughness:.63,side:T.DoubleSide}),cream=mat('クリーム',1,{roughness:.375,side:T.DoubleSide,metalness:.13})
+const ceilingLight=mat('蛍光灯',1,{emissive:0xffedd0,emissiveIntensity:.82})
+function rounded(x,y,w,h,r){
+ let l=x-w/2,b=y-h/2,u=y+h/2,t=x+w/2
+ let p=new T.Shape();p.moveTo(l+r,b);p.lineTo(t-r,b);p.quadraticCurveTo(t,b,t,b+r);p.lineTo(t,u-r);p.quadraticCurveTo(t,u,t-r,u);p.lineTo(l+r,u);p.quadraticCurveTo(l,u,l,u-r);p.lineTo(l,b+r);p.quadraticCurveTo(l,b,l+r,b);p.closePath();return p
+}
+function panel(sh,x,y,z,c,m,a=0){
+ add(new T.ShapeGeometry(sh,6),x,y,z,1,1,1,c,m,0,a)
+}
+function opening(sh,xc,y,w,h,x,z,s,a=0){
+ let glassShape=rounded(xc,y,w-.06,h-.06,.066),rubber=rounded(xc,y,w+.014,h+.014,.078),frame=rounded(xc,y,w+.057,h+.057,.095)
+ sh.holes.push(rounded(xc,y,w,h,.076))
+ rubber.holes.push(glassShape);frame.holes.push(rounded(xc,y,w+.009,h+.009,.08))
+ panel(rubber,x+sin(a)*.023*s,0,z+cos(a)*.023*s,0x161b1c,gasket,a)
+ panel(frame,x+sin(a)*.019*s,0,z+cos(a)*.019*s,0xbab8a9,gasket,a)
+ panel(glassShape,x,0,z,0x51798a,pane,a)
+}
+for(let side of [-1,1]){
+ let x=side*6.3
+ rnd(x,1.168,0,12.362,1.01,2.516,.137,green,enamel)
+ rnd(x,3.438,0,12.35,.366,2.506,.152,green,enamel)
+ rnd(x,3.602,0,12.21,.216,2.296,.105,0x60645f,metal)
+ B(x,.674,0,11.86,.203,2.26,0x353636,metal)
+ B(x,3.24,0,12.29,.114,2.43,0xcbbba0)
+ B(x,1.696,0,12.32,.099,2.467,0xf6d597)
+ B(x-6.08*side,2.44,0,.072,1.64,2.476,0x746b5d)
+ B(x+5.73*side,2.45,0,.063,1.48,1.33,0x302f2b)
+ B(x+5.98*side,1.987,0,.238,.466,1.96,0x333738)
+ for(let s of [-1,1]){
+ let shell=rounded(0,2.48,12.336,1.626,.019)
+ B(x,1.72,1.249*s,12.03,.04,.019,green,enamel)
+ B(x,3.142,s*.49,10.93,.046,.153,white,ceilingLight)
+ B(x,1.849,s*.884,5.26,.357,.394,0x475658)
+ rnd(x,1.927,s*.958,5.26,.291,.159,.064,0x49675f)
+ B(x,3.012,s*.762,10.61,.044,.049,0xc4c7b8,metal)
+ for(let j=-9;j<=9;j++){
+ let xx=x+j*.534
+ rod([xx,3.033,s*.768],[xx,2.813,s*.768],.013,0xccc9ab)
+ add(new T.TorusGeometry(.067,.012,5,13),xx,2.755,s*.768,1,1,1,white)
+ if((j+9)%3===0)D(xx,2.466,s*.739,.021,1.432,0x999b95,metal)
+ }
+ for(let j of [-1,1]){
+ let u=x+j*3.37
+ for(let r of [-1,0,1])B(u+.706*r,2.01,s*1.261,.025,2.364,.023,0x292524)
+ B(u,3.19,s*1.258,1.492,.039,.035,0x7b735e,metal)
+ for(let k of [-1,1]){
+ let X=u+k*.35
+ opening(shell,X-x,2.55,.485,.835,x,1.252*s,s)
+ B(X,1.247,s*1.268,.675,.897,.026,green,enamel)
+ B(X,2.25,s*1.282,.21,.091,.007,0xeee6d9);B(X,2.268,s*1.288,.174,.014,.003,0xa1342d);B(X,2.231,s*1.288,.164,.01,.003,0x355676)
+ }
+ B(u,.806,s*1.279,1.52,.056,.16,iron,metal)
+ }
+ for(let j of [-4.88,-1.947,-.654,.654,1.947,4.88]){
+ let X=x+j,w=abs(j)>4?1.24:1.135
+ opening(shell,j,2.48,w,1.042,x,1.25*s,s)
+ B(X,2.859,1.276*s,w-.065,.037,.023,0x9b998d,metal)
+ for(let a of [-1,1])B(X+w*.417*a,2.915,s*1.29,.039,.06,.02,0xafaba3,metal)
+ B(X,1.941,1.279*s,w-.074,.029,.023,0xd5c7ab,metal)
+ }
+ panel(shell,x,0,1.249*s,0xffe1aa,cream)
+ for(let r of [-1,1])B(x+6.134*r,2.48,s*1.203,.092,1.582,.093,0xf1d39d,cream)
+ sign(x,1.404,1.269*s,.61,.225,side===1?'1052':'1002','#125644','#ffe8c2',s===1?0:PI)
+ for(let j=0;j<8;j++)B(x+j*1.235-4.25,.437,.63*s,.98,.389,.59,pick([0x45433f,0x56544e,0x26292c]),metal)
+ }
+ const passengers=['woman-in-long-skirt','man-in-polo-shirt','student-with-backpack','man-in-jeans','japanese-woman-in-casual-clothes','korean-man-in-casual-clothes']
+ for(let j=0;j<6;j++){
+ if(battle){R(1.61,1.74);R(-.46,.42);R(-1.77,1.77);continue}
+ let person=prop(passengers[(j+(side>0?1:3))%6],R(1.61,1.74),x+[-4.63,-2.31,-1.06,.37,1.85,4.62][j],1.094,R(-.46,.42),R(-1.77,1.77),'y',train)
+ person.traverse(o=>{if(o.isMesh){o.material=o.material.clone();o.material.color.multiplyScalar(.44);o.material.envMapIntensity=.23}})
+ }
+ for(let j of [-1,1]){
+ for(let k=0;k<8;k++)B(x+5.5*j,1.041+.048*k,side*1.258,.464,.018,.024,0x193e37,metal)
+ for(let u=0;u<14;u++)D(x-5.63+.863*u,1.022,1.261*j,.013,.019,0x6b8276,metal,PI/2)
+ B(x,3.289,1.251*j,11.91,.053,.038,0x2e5c51,metal)
+ }
+ let f=x+side*6.169
+ let front=rounded(0,2.467,2.467,1.61,.085)
+ for(let k=-1;k<=1;k++){
+ opening(front,k*.715,2.49,k?.632:.689,1.32,f,0,side,PI/2)
+ rod([f+side*.085,1.917,k*.72-.219],[f+side*.085,2.23,k*.72+.155],.017,black)
+ }
+ panel(front,f,0,0,0xffe0ac,cream,PI/2)
+ sign(f+.134*side,3.007,0,.641,.208,side===1?'藤 沢':'鎌 倉','#211d1c','#fff4de',side*PI/2)
+ sign(f+.024*side,1.46,0,.65,.277,side===1?'1052':'1002','#105843','#f4dcab',side*PI/2)
+ for(let s of [-1,1]){
+ D(f,1.237,s*.774,.189,.139,0x88847a,metal,0,PI/2);D(f+side*.08,1.237,s*.774,.137,.058,white,headlight,0,PI/2)
+ }
+ for(let j of [-1,1]){
+ D(f+.008*side,1.22,j*.396,.084,.071,0x48423f,metal,0,PI/2)
+ D(f+.041*side,1.22,j*.396,.059,.023,0x7d302a,enamel,0,PI/2)
+ B(f+.048*side,.838,.682*j,.074,.066,.686,0x5c7262,metal)
+ cable([f+.19*side,.716,.761*j],[f+.297*side,.536,.34*j],.235,.041)
+ for(let l=0;l<5;l++)B(f+.24*side,.583-l*.057,.774*j,.073,.034,.367,0x3a3938,metal)
+ }
+ B(f,.64,0,.44,.15,2.22,0x28282a,metal)
+ B(f+.235*side,.475,0,.52,.19,.39,0x443e34,metal)
+ for(let j of [-1,1]){
+ let X=x+j*4.35
+ for(let k of [-1,1]){
+ D(X+k*.681,.344,0,.337,1.41,0x272726,metal,PI/2)
+ for(let s of [-1,1]){
+ D(X+k*.681,.344,.732*s,.204,.17,0x67625d,metal,PI/2)
+ B(X,.379,.864*s,2.036,.167,.213,0x4a4540,metal)
+ D(X+k*.681,.344,.965*s,.117,.123,0x827a6d,metal,PI/2)
+ for(let i=0;i<4;i++)D(X+k*.265,.279+.074*i,s*.923,.123,.045,0x272421,metal)
+ }}
+ }
+ for(let j of [-1,1]){
+ let u=x+j*2.54
+ rnd(u,3.893,0,2.81,.44,1.6,.074,0xa19e95,metal)
+ for(let s of [-1,1])for(let i=0;i<6;i++)B(u,3.77+i*.046,s*.806,2.18,.021,.012,0x4b4947)
+ for(let k of [-1,1])D(u+k*.63,4.127,0,.46,.054,0x474846,metal)
+ }
+ for(let s of [-1,1]){
+ let X=x+side*4.96
+ for(let i=0;i<4;i++)D(X,3.739+i*.069,s*.509,.104,.069,0xd6d4bf)
+ B(X,4,s*.497,1.513,.081,.083,black,metal)
+ rod([X-.49,4,s*.471],[X+.421,4.643,s*.39],.041,black,metal)
+ rod([X+.421,4.643,s*.39],[X-.467,5.23,s*.23],.032,black,metal)
+ B(X-.469,5.257,0,.078,.064,1.658,black,metal)
+ }
+ blob(x,-.181,0,17.8,4.41)
+}
+B(0,1.956,0,.399,2.32,2.081,black)
+flush('江ノ電');parent=model
+// traffic
+let cars=[]
+function car(i){
+ let s=i%2?1:-1
+ let car=group('湘南',0,-.011,s>0?-7.18:-11.1)
+ car.rotation.y=s===1?0:PI;cars.push({car,s,start:i*43-142})
+ let [name,len]=[['black-sedan-car',4.69],['japanese-kei-car',2.964],['black-sedan-car',4.445],['blue-minivan',4.57],['japanese-kei-truck',3.39]][i%5]
+ prop(name,len,0,0,0,PI/2,'z',car)
+ blob(0,.006,0,len*1.46,3.1);blob(0,.005,0,len*1.2,2.3)
+ flush('車輪下');parent=model
+}
+for(let i=0;i<9;i++)car(i)
+
+
+// Sagami Bay, open water
+const oceanUniforms={time:{value:0},dusk:{value:0}}
+const waterGrid=new T.PlaneGeometry(1,1,472,141)
+for(let i=0;i<waterGrid.attributes.position.count;i++){
+ let p=waterGrid.attributes.position,X=p.getX(i)*2,Y=.5+p.getY(i)
+ p.setXYZ(i,350*X+Math.sign(X)*5080*Math.pow(abs(X),27),-2676+Y*150+Y**12*4783,0)
+}
+waterGrid.computeBoundingSphere()
+let sea=new T.Mesh(waterGrid,new T.ShaderMaterial({side:T.DoubleSide,uniforms:oceanUniforms,
+vertexShader:`varying vec3 v;uniform float time;void main(){vec4 p=modelMatrix*vec4(position,1.);
+ float shore=smoothstep(51.,71.,-p.z)*(1.-smoothstep(211.,389.,-p.z));
+ float phi=p.z*.581-time*1.42+sin(p.x*.116+p.z*.154)*.626;
+ float crest=sin(phi);
+ p.y+=shore*(.152*crest+.048*crest*crest+.039*sin(p.z*1.714+p.x*.31-time*2.795)+.081*cos(.343*p.z-.07*p.x-time*.934));
+ v=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
+fragmentShader:`varying vec3 v;uniform float time;uniform float dusk;
+float hash(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
+float n(vec2 p){vec2 f=fract(p);f=f*f*(3.-2.*f);vec2 i=floor(p);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);}
+void main(){
+vec3 ray=normalize(v-cameraPosition);float d=length(v-cameraPosition),t=time;
+vec2 p=v.xz;
+float rip=n(p*vec2(.44,1.3)-vec2(t*.38,t*.74))*.44+n(p*vec2(1.6,4.)+vec2(.55*t,-.94*t))*.31+n(p*vec2(4.,9.)+t*.89)*.25;
+float swell=n(p*vec2(.031,.18)-vec2(0.,t*.32));
+float b=n(p*.023)+.35*swell;
+vec3 col=mix(vec3(.041,.217,.203),vec3(.012,.091,.164),smoothstep(40.,224.,d+b*62.));
+col+=vec3(.012,.031,.08)*b;
+col*=.45+rip*.88+.3*swell;
+float flow=n(p*.09+vec2(t*.013,-t*.64));
+float stacked=sin(p.y*2.31+.59*sin(p.x*.67+p.y*.17)+flow*.8-3.35*t);
+col+=vec3(.04,.059,.071)*stacked*(.37+swell)*smoothstep(-139.,-56.,p.y);
+float sparkle=smoothstep(.716,.91,rip)*pow(max(0.,dot(normalize(ray.xz),normalize(vec2(.94,-1.)))),23.);
+col+=vec3(.9,.96,1.)*(sparkle*4.87+smoothstep(.781,.9,rip)*.227);
+float cycle=fract((p.y-t*1.68+n(p*.25)*1.74+sin(.19*p.x)*1.61+sin(p.x*.071+p.y*.063)*1.77+rip*.72)/10.5);
+float edge=p.y+55.+sin(p.x*.146)*1.35+n(p*.31)*1.89+sin(t*.83+p.x*.086)*1.76+rip*.76;
+if(edge>1.33)discard;
+float foam=(1.-smoothstep(.0,.18,cycle))*smoothstep(.21,.63,rip)*smoothstep(-96.,-58.,p.y)*(.29+swell*.92);
+foam=max(foam,smoothstep(-4.8,1.5,edge)*(.14+rip*.91+n(p*2.)*.4));
+vec3 waveNormal=normalize(cross(dFdx(v),dFdy(v)));
+ float band=dot(waveNormal,normalize(vec3(.45,1.,-.51)));
+ col*=clamp(1.+(band-.85)*1.32,.73,1.36);
+ float bearing=max(0.,dot(normalize(ray.xz),normalize(vec2(.472,-1.))));
+ vec3 golden=mix(vec3(.019,.076,.113),vec3(.344,.338,.313),smoothstep(.43,.86,rip)*.5+smoothstep(44.,760.,d)*.69);
+ golden+=vec3(1.,.63,.253)*pow(bearing,44.)*(.17+pow(rip,6.)*4.1);
+ golden+=vec3(1.,.767,.382)*pow(bearing,166.)*(.26+smoothstep(.491,.771,rip)*4.811);
+ golden*=.38+rip*.89+swell*.4;
+ col=mix(col,golden,dusk);
+ col=mix(col,mix(vec3(.86,.938,.925),vec3(.66,.58,.445),dusk),foam);
+col=mix(col,vec3(.235,.189,.146),smoothstep(.2,1.33,edge));
+col=mix(col,mix(vec3(.171,.315,.49),vec3(.35,.297,.224),dusk),smoothstep(215.,2350.,d)*.71);
+gl_FragColor=vec4(col,1.);
+#include <colorspace_fragment>
+}`}))
+sea.rotation.x=-PI/2;sea.position.set(0,-6.3,-2721);scene.add(sea)
+let island=mat('遠景',1,{fog:false,emissive:0x1e2d3b})
+for(let s of [-1,1]){
+ let x=s*1204,z=-644
+ for(let j=-18;j<=18;j++){
+ let a=j*19,h=(1-Math.pow(j/22,2))*R(52,63)
+ add(ball,x+a,-10,z+a*s*.26,79,h,97,s===1?0x486678:0x7490a0,island)
+ for(let i=0;i<44;i++){
+ let X=x+a+R(-18,18),Z=z+a*s*.26
+ add(low,X,h-12+R(-2,3),Z+R(-41,32),R(3,9),R(3,8),R(4,13),pick([0x4b6871,0x506b71,0x486878]),island)
+ if(i<8&&j> -8)B(X,R(-5,2),Z+R(78,98),R(5,13),R(6,20),R(8,14),pick([0x8ca0ac,0xabc1c7,0x9db1ba]),island)
+ if(i<27)add(low,X,h*.496+R(-8,11),Z+R(60,86),R(5,13),R(8,18),R(5,15),pick([0x43646a,0x405e63,0x405e65]),island)
+ if(i<13)add(low,X,-5,Z+R(84,101),16,R(6,13),R(5,16),0x546879,island)
+ }
+ }
+ if(s>0){
+ D(x,72,z,3.19,48,0x9caeb7,island);D(x,96,z,8,9,0x8797a1,island);D(x,104,z,2,14,0xaab7c2,island)
+ }
+}
+for(let i=0;i<17;i++){
+ let x=R(-511,571),z=R(-628,-224)
+ B(x,-6.13,z,6.8,1.46,2.2,white,island)
+ if(i%3){D(x,-1.2,z,.071,10,white,island)
+ let g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute([0,4,0,-3.9,-4,0,0,-4,0],3));g.setAttribute('uv',new T.Float32BufferAttribute([1,1,0,0,1,0],2));g.computeVertexNormals();add(g,x,-.79,z,1,1,1,0xe0e7e4,island)}
+}
+flush('江の島・相模湾')
+
+
+
+
