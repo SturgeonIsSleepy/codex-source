@@ -61,3 +61,10 @@ npm run check:fps
 Added a full-map conquest mode. It activates seven objectives across the station, beach, road, slope and stair sectors in one match. Region selection stays available for focused two-objective rounds.
 
 
+## 2026-12-21 campaign revision
+
+- 剧情战役 now unlocks six chapters in sequence and stores progress in browser local storage.
+- Military utility trucks can be entered with E, driven with WASD, and exited with E. Vehicles absorb damage and can be destroyed.
+- Crates, fuel cans and other hit-point props are destructible. The navigation grid rebuilds after a cover is destroyed.
+- AI roles now include assault, support, flank and breacher. Bots prioritize the player and low-health enemies, react to incoming fire, and move toward alternate cover positions.
+

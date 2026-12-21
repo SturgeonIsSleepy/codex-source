@@ -1,6 +1,7 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {arena,capture,createMatch,distance,RADIUS,HOLD,weapons} from './match.mjs'
+import {freshCampaign,completeChapter,campaignComplete} from './campaign.mjs'
 
 const map=arena()
 function round(team=0,weapon=0,grenade=0,kit=0){
@@ -83,6 +84,24 @@ test('Smoke cuts sight and expires, frag can damage thrower, kits have distinct 
 test('Full-map conquest loads every sector objective',()=>{
  const m=round(0);const c=round(0);
  c.sector=conquest;assert.equal(conquest.points.length,7);assert(conquest.points.some(o=>o.name.includes('阶梯')))
+})
+test('Campaign progress unlocks chapters in order',()=>{
+ const storage={data:new Map(),getItem(k){return this.data.get(k)||null},setItem(k,v){this.data.set(k,v)}}
+ let state=freshCampaign();state=completeChapter(state,0,{kills:4},storage)
+ assert.equal(state.current,1);assert.deepEqual(state.cleared,[0]);assert.equal(campaignComplete(state),false)
+ state=completeChapter(state,5,{kills:8},storage)
+ assert(state.cleared.includes(5));assert.equal(state.current,6)
+})
+test('Vehicles can be entered, driven and exited',()=>{
+ const m=round(0);const v=m.vehicles[0]
+ Object.assign(m.me,{x:v.x,z:v.z})
+ m.use();assert.equal(m.me.vehicle,v.id);const before=m.me.x
+ m.tick(.2,{dx:1,dz:0,yaw:m.me.yaw,vehicle:true});assert.notEqual(m.me.x,before)
+ m.use();assert.equal(m.me.vehicle,null);assert.equal(v.driver,null)
+})
+test('Destructible cover is removed from the navigation grid',()=>{
+ const cover=map.geometry.find(o=>o.hp);assert(cover)
+ assert.equal(map.damage(cover,cover.hp+1),true);assert.equal(cover.alive,false)
 })
 
 test('An unattended round finishes and freezes; a rematch starts clean',()=>{

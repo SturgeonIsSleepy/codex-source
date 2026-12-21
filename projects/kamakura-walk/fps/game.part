@@ -1,5 +1,6 @@
 import {bridges,trackOpen,accessGaps,platformGaps,rampY} from './fps/terrain.mjs'
 import {sectors,conquest,TRAIN} from './fps/operations.mjs'
+import {loadCampaign,completeChapter,campaignComplete} from './fps/campaign.mjs'
 import {weapons,ground,arena,covers,objectives,distance,createMatch,HOLD,RADIUS} from './fps/match.mjs'
 import {buildView,buildUnits} from './fps/models.mjs'
 import {paint} from './fps/hud.mjs'
@@ -8,12 +9,15 @@ let renderStats={},dash=0,motion=0,step=0
 let now=0,state='menu',match,keys={},yaw=0,pitch=0,ads=0,kick=0,sway=0,zoom=false,firing=false,tap=false
 let hurt=0,from=0,marker=0,confirmed=false,notices=[],feed=[],hurtTime=0
 let team=0,loadout={weapon:0,grenade:0,kit:0}
+let campaign=loadCampaign()
 const map=arena(blocks)
 sectors.forEach(o=>$('zone').add(new Option(o.key+'　'+o.name,o.key)))
 const updateCampaign=()=>{
- const full=$('mode').value==='conquest'
+ const mode=$('mode').value
+ const full=mode==='conquest'||mode==='campaign'
+ if(mode==='campaign')$('zone').selectedIndex=campaign.current
  $('zone').disabled=full
- const op=full?conquest:sectors[$('zone').selectedIndex]
+ const op=mode==='conquest'?conquest:sectors[$('zone').selectedIndex]
  document.querySelector('.location b').textContent=op.place
  $('zone').title=op.brief
  $('mode').title=op.brief
@@ -87,7 +91,7 @@ for(const x of [...bridges,...platformGaps]){
  if(beach)B(x,-.04,-15.82,2.55,.24,.53,0xbcbcbb,stone)
 }
 const sources={bag:'sandbag-wall-barricade',jersey:'concrete-jersey-barrier',truck:'military-cargo-truck',car:'military-utility-truck',container:'blue-industrial-container',crate:'wooden-military-crate',fuel:'red-fuel-jerry-can',supply:'wooden-military-crate'}
-const scenery=[]
+const scenery=[],sceneryById=new Map()
 for(const b of map.geometry){
  const src=loaded[sources[b.type]]
  if(!src)continue
@@ -101,9 +105,12 @@ for(const b of map.geometry){
  if(b.z<-18)g.rotation.x=-.05
  else if(abs(b.x)<4&&b.z>4)g.rotation.x=-.122
  combat.add(g);scenery.push(g)
+ g.userData.coverId=b.id;sceneryById.set(b.id,g)
  blob(b.x,b.y+.025,b.z,b.w*1.41,b.d*1.55)
 }
 flush('战区');parent=model
+const vehicleMeshes=[0,1].map(()=>{const g=prop('military-utility-truck',3.4,0,-10,0,0,'z',combat);g.userData.baseScale=g.scale.clone();return g})
+vehicleMeshes.forEach(g=>g.visible=false)
 const allCircles=[...sectors,conquest].map(sec=>sec.points.map(o=>{
  const material=new T.MeshBasicMaterial({transparent:true,opacity:.86,side:T.DoubleSide})
  const geo=new T.RingGeometry(RADIUS-.125,RADIUS,128),pos=geo.attributes.position
@@ -212,6 +219,22 @@ function event(type,data){
  }else if(type==='detonate'){
   if(!data.smoke)flashAt(data,2,.25)
   if(audio&&!mute)burst(data.smoke?1700:132,data.smoke?.5:4,.93,0,0,.48)
+ }else if(type==='coverDamage'){
+  const g=sceneryById.get(data.cover?.id)
+  if(g&&data.destroyed){
+   g.visible=false
+   if(audio&&!mute){burst(88,.7,.3,0);burst(420,.25,.16,0,.01)}
+   note('掩体已被摧毁')
+  }else if(g){
+   g.scale.multiplyScalar(.985)
+  }
+ }else if(type==='vehicleEnter'){
+  note('已进入军用车　WASD 驾驶　E 离车')
+ }else if(type==='vehicleExit'){
+  note('已离开载具')
+ }else if(type==='vehicleDestroyed'){
+  note('载具被摧毁')
+  if(audio&&!mute)burst(84,2,.7,0)
  }
 }
 function resetInput(){keys={};firing=tap=zoom=false}
@@ -230,8 +253,12 @@ function play(){
  el.requestPointerLock?.()?.catch(()=>{if(state==='playing')note('移动鼠标即可环顾，点击画面可重试锁定')})
 }
 function deploy(){
- loadout.mode=$('mode').value;loadout.sector=$('zone').selectedIndex;loadout.difficulty=$('level').selectedIndex;loadout.spawn=$('spawnPick').selectedIndex
- const activeSet=loadout.mode==='conquest'?sectors.length:loadout.sector
+ const selectedMode=$('mode').value
+ loadout.mode=selectedMode==='campaign'?'sector':selectedMode
+ loadout.campaign=selectedMode==='campaign'
+ loadout.sector=selectedMode==='campaign'?campaign.current:$('zone').selectedIndex
+ loadout.difficulty=$('level').selectedIndex;loadout.spawn=$('spawnPick').selectedIndex
+ const activeSet=selectedMode==='conquest'?sectors.length:loadout.sector
  allCircles.forEach((list,i)=>list.forEach(o=>o.ring.visible=i===activeSet))
  circles=allCircles[activeSet].map(o=>o.material)
  now=0;notices=[];feed=[];hurtTime=-10;marker=0
@@ -249,7 +276,10 @@ function pause(){
 function finish(){
  state='ended';resetInput();document.exitPointerLock?.()
  const p=match.me,victory=team===match.winner
- modal(victory?'VICTORY':'DEFEAT',victory?'行动成功':'行动失败',(match.winner?'时间耗尽，防守方守住了海岸。':'进攻方已同时控制两处据点 10 秒。')+'<br>击倒 '+p.kills+'　 阵亡 '+p.deaths+'　 夺点 '+p.caps,victory&&loadout.sector<5?'进入下一战区':'再次出击',()=>{if(victory&&loadout.sector<5)$('zone').selectedIndex++;$('zone').onchange();deploy()},true)
+ const chapter=loadout.campaign,updated=chapter&&victory?completeChapter(campaign,loadout.sector,{kills:p.kills,deaths:p.deaths,caps:p.caps}):campaign
+ if(chapter&&victory)campaign=updated
+ const next=chapter&&victory&&!campaignComplete(campaign)
+ modal(victory?'VICTORY':'DEFEAT',victory?(chapter?'章节完成':'行动成功'):'行动失败',(chapter?('战役进度　'+campaign.cleared.length+'/'+sectors.length+' 章'):(match.winner?'时间耗尽，防守方守住了海岸。':'进攻方已同时控制两处据点 10 秒。'))+'<br>击倒 '+p.kills+'　 阵亡 '+p.deaths+'　 夺点 '+p.caps,next?'进入下一章':'再次出击',()=>{if(next){$('mode').value='campaign';updateCampaign();deploy()}else menu()},true)
  $('back').textContent='返回部署'
 }
 $('deploy').onclick=()=>{$('back').textContent='结束本局并返回部署';deploy()}
@@ -295,7 +325,7 @@ function simulate(dt){
  const aim=zoom&&!me.reload&&!me.heal&&me.hp>0
  const run=!aim&&!!(keys.ShiftLeft||keys.ShiftRight)&&az<0&&!keys.KeyC
  const dx=cos(yaw)*ax+sin(yaw)*az,dz=-sin(yaw)*ax+cos(yaw)*az
- match.tick(dt,{dx,dz,yaw,pitch,aim,run,fire:firing||tap,low:keys.KeyC})
+  match.tick(dt,{dx,dz,yaw,pitch,aim,run,fire:firing||tap,low:keys.KeyC,vehicle:me.vehicle!==null})
  tap=false
  const blend=1-Math.exp(-dt*14)
  dash=lerp(dash,run&&me.hp?1:0,blend)
@@ -308,9 +338,9 @@ function simulate(dt){
 }
 function camera(){
  const p=match.me
- cam.position.set(p.x,ground(p.x,p.z)+1.59-sway+.029*motion*sin(step*2)*(1-ads),p.z)
+ cam.position.set(p.x,ground(p.x,p.z)+(p.vehicle!==null?2.18:1.59)-sway+.029*motion*sin(step*2)*(1-ads),p.z)
  cam.rotation.set(pitch+kick*.19,yaw+kick*(Math.random()-.5)*.14,!p.hp?.18:kick*.18,'YXZ')
- cam.fov=lerp(69+dash*5,p.gun.fov,ads);cam.updateProjectionMatrix()
+ cam.fov=lerp(p.vehicle!==null?76:69+dash*5,p.gun.fov,ads);cam.updateProjectionMatrix()
 }
 let last=performance.now(),elapsed=0
 function frame(timestamp){
@@ -324,7 +354,16 @@ function frame(timestamp){
   if(audio)surf.setTargetAtTime(.036,audio.currentTime,.1)
   for(let left=dt;left>0&&state==='playing';left-=1/60)simulate(min(left,1/60))
   camera()
-  units(match.players);particles(dt)
+  units(match.players)
+  if(match)for(const v of match.vehicles){
+   const g=vehicleMeshes[v.id]
+   if(!g)continue
+   g.visible=v.health>0
+   g.position.set(v.x,ground(v.x,v.z),v.z)
+   g.rotation.y=v.driver===match.me?.id?yaw:Math.PI
+   g.scale.copy(g.userData.baseScale).multiplyScalar(v.health/v.maxHealth>.45?1:Math.max(.72,v.health/v.maxHealth))
+  }
+  particles(dt)
   circles.forEach((mat,i)=>mat.color.set(match.points[i].owner?0xff723d:0x32ffdd))
  }else{
   train.position.x=-10+Math.sin(elapsed*.18)*3
@@ -342,7 +381,7 @@ function frame(timestamp){
  requestAnimationFrame(frame)
 }
 menu()
-window.battleState=()=>({state,team,yaw,pitch,blocks,time:match?.time,players:match?.players.map(({id,hp,x,z,goal,kills,armor,caps,ammo,slot,gear})=>({id,hp,x,z,goal,kills,armor,caps,ammo,slot,gear})),points:match?.points,...renderStats})
+window.battleState=()=>({state,team,yaw,pitch,blocks,time:match?.time,vehicles:match?.vehicles,players:match?.players.map(({id,hp,x,z,goal,kills,armor,caps,ammo,slot,gear,vehicle,role})=>({id,hp,x,z,goal,kills,armor,caps,ammo,slot,gear,vehicle,role})),points:match?.points,...renderStats})
 frame(performance.now());$('loading').remove();window.ready=true
 
 

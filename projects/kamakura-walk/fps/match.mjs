@@ -39,10 +39,12 @@ export function capture(m,dt){
 }
 export function createMatch(map,team,loadout,emit=()=>{},random=Math.random){
  const sector=loadout.mode==='conquest'?conquest:sectors[loadout.sector??0],difficulty=difficulties[loadout.difficulty??1]
- const m={sector,order:-1,scan:0,scanCd:0,points:sector.points.map((o,i)=>({...o,key:String.fromCharCode(65+i),owner:1,value:0,count:[0,0]})),time:ROUND,hold:0,winner:null,players:[],emit,clouds:[],grenades:[]}
+ const m={sector,order:-1,scan:0,scanCd:0,points:sector.points.map((o,i)=>({...o,key:String.fromCharCode(65+i),owner:1,value:0,count:[0,0]})),time:ROUND,hold:0,winner:null,players:[],emit,clouds:[],grenades:[],vehicles:sector.spawns.map((g,i)=>({id:i,x:g[0].x,z:g[0].z,health:360,maxHealth:360,driver:null,team:i}))}
+ for(const v of m.vehicles){const q=map.nearest(v,8);if(q){v.x=q.x;v.z=q.z}}
  const players=m.players
  function spawn(p,first=false){
   const i=p.id%10,def=p.team===1
+  if(p.vehicle!==null&&m.vehicles[p.vehicle])m.vehicles[p.vehicle].driver=null
   const group=sector.spawns[p.team],goal=m.points[i%2]
   let source=group[i%group.length]
   if(!p.human&&first&&def)source=goal
@@ -56,7 +58,8 @@ export function createMatch(map,team,loadout,emit=()=>{},random=Math.random){
   Object.assign(p,{x,z,weapon,slot:0,gun:weapons[weapon],ammo:[weapon,5].map(id=>({mag:weapons[id].mag,reserve:weapons[id].reserve})),
    hp:100,armor:p.human&&loadout.kit===1?45:0,gear:2,kit:p.human?(loadout.kit===1?0:2):0,heal:0,low:false,
    cooldown:.25,reload:0,shield:first?1.5:2.1,respawn:0,yaw:Math.atan2(x-goal.x,z-goal.z),walk:0,
-   target:null,nextThink:0,burst:0,goal:i%2,retask:0,flash:0,seen:0,regen:0})
+   target:null,nextThink:0,burst:0,goal:i%2,retask:0,flash:0,seen:0,regen:0,
+   role:['assault','support','flank','breacher'][i%4],suppressed:0,vehicle:null})
   p.dest=map.nearest({x:goal.x+Math.sin(i*2.4)*3,z:goal.z+Math.cos(i*2.4)*3});p.nextStep=0;p.flinch=0;if(p.human)emit('spawn',p)
  }
  for(let i=0;i<20;i++){
@@ -66,6 +69,10 @@ export function createMatch(map,team,loadout,emit=()=>{},random=Math.random){
  }
  function damage(p,d,by,head=false,explosion=false){
   if(p.hp<=0||p.shield>0)return
+  if(p.vehicle!==null){
+   const v=m.vehicles[p.vehicle]
+   if(v){v.health=Math.max(0,v.health-d);if(v.health<=0){v.driver=null;p.vehicle=null;emit('vehicleDestroyed',v)}else{p.flinch=.08;emit('vehicleHit',{p,by,v,d});return}}
+  }
   const absorbed=Math.min(d,p.armor)
   p.armor-=absorbed;p.hp=Math.max(0,p.hp-d+absorbed);p.regen=7
   if(!p.hp){
@@ -73,7 +80,7 @@ export function createMatch(map,team,loadout,emit=()=>{},random=Math.random){
    if(p!==by)by.kills++
    p.reload=p.heal=0
   }
-  p.flinch=.19;emit('damage',{p,by,head,explosion,d})
+  p.flinch=.19;p.suppressed=Math.max(p.suppressed||0,.85);p.lastHit={x:by.x,z:by.z};emit('damage',{p,by,head,explosion,d})
  }
  const height=p=>ground(p.x,p.z)+(p.low?1.03:1.59)
  function obscured(a,b){
@@ -101,7 +108,8 @@ export function createMatch(map,team,loadout,emit=()=>{},random=Math.random){
    const rad=spread*Math.sqrt(random()),ang=random()*Math.PI*2
    const u=yaw+Math.cos(ang)*rad,v=Math.tan(pitch+Math.sin(ang)*rad)
    const dx=-Math.sin(u),dz=-Math.cos(u)
-   let range=100*map.trace(p,{x:p.x+dx*100,z:p.z+dz*100},y,y+v*100),hit=null,head=false
+   const ray=map.cast(p,{x:p.x+dx*100,z:p.z+dz*100},y,y+v*100)
+   let range=100*ray.f,hit=null,head=false
    for(const q of players){
     if(q.team===p.team||!q.hp||q.shield>0)continue
     const x=q.x-p.x,z=q.z-p.z,d=x*dx+z*dz
@@ -111,33 +119,44 @@ export function createMatch(map,team,loadout,emit=()=>{},random=Math.random){
     hit=q;head=h>top-.34;range=d
    }
    if(hit)damage(hit,Math.round(gun.dmg*(p.human?1:p.team===team?.68:difficulty.damage)*(head?1.65:1)*clamp(gun.range/range,.38,1)),p,head)
+   else if(ray.hit?.hp){
+    const destroyed=map.damage(ray.hit,Math.round(gun.dmg*(p.human?1:difficulty.damage)))
+    emit('coverDamage',{cover:ray.hit,by:p,destroyed})
+   }
    if(!i)emit('shot',{p,y,end:{x:p.x+dx*range,z:p.z+dz*range,y:y+range*v},hit})
   }
  }
  function bot(p,dt){
   const id=p.id%10
-  p.nextThink-=dt;p.retask-=dt
+  p.nextThink-=dt;p.retask-=dt;p.suppressed=Math.max(0,(p.suppressed||0)-dt)
   if(p.retask<=0){
    // Flexible reserves reinforce the last missing point or a threatened sector.
    const need=m.points.map(o=>o.owner!==p.team?2:o.count[1-p.team]>o.count[p.team]?1:0)
-   p.goal=id%2
+   p.goal=p.role==='flank'?(id+1)%m.points.length:id%Math.min(2,m.points.length)
    if(id>=6&&need[0]!==need[1])p.goal=need[0]>need[1]?0:1
    if(p.team===team&&id>6&&m.order>=0)p.goal=m.order
    const o=m.points[p.goal];p.dest=map.nearest({x:o.x+Math.sin(id*2.4)*3.9,z:o.z+Math.cos(id*2.4)*3.9});p.retask=1.8+random()
   }
   if(p.nextThink<=0){
    p.nextThink=.12+random()*.11
-   let target=null,best=p.gun.id===2?23:p.gun.id===3?94:64
+   let target=null,best=Infinity
    for(const q of players){
     if(!q.hp||q.shield>0||q.team===p.team)continue
     const d=distance(p,q)
-    if(d>=best||obscured(p,q)||map.trace(p,q,height(p),height(q)-.13)<1)continue
-    target=q;best=d
+    if(obscured(p,q)||map.trace(p,q,height(p),height(q)-.13)<1)continue
+    const score=d+(q.human?-18:0)+(q.hp<35?-9:0)+(p.role==='support'&&q.hp>50?5:0)
+    if(score>=best)continue
+    target=q;best=score
    }
    if(p.target!==target)p.cooldown=Math.max(p.cooldown,(.19+random()*.28)*(p.team===team?1.3:difficulty.delay))
    p.target=target
   }
-  const q=p.target,goal=m.points[p.goal],dest=(p.nextStep-=dt)<=0||!p.waypoint||distance(p,p.waypoint)<.34?(p.nextStep=.13,p.waypoint=map.next(p,p.dest)):p.waypoint
+  const q=p.target,goal=m.points[p.goal]
+  if(p.suppressed>0&&p.lastHit){
+   const dx=p.x-p.lastHit.x,dz=p.z-p.lastHit.z,d=Math.max(.1,Math.hypot(dx,dz))
+   p.dest=map.nearest({x:p.x+dx/d*7+(-dz/d)*((id%2)*2-1)*3,z:p.z+dz/d*7+(dx/d)*((id%2)*2-1)*3})||p.dest
+  }
+  const dest=(p.nextStep-=dt)<=0||!p.waypoint||distance(p,p.waypoint)<.34?(p.nextStep=.13,p.waypoint=map.next(p,p.dest)):p.waypoint
   let dx=dest.x-p.x,dz=dest.z-p.z
   if(q?.hp){
    const d=distance(p,q)
@@ -207,7 +226,7 @@ export function createMatch(map,team,loadout,emit=()=>{},random=Math.random){
    if(!p.human){bot(p,dt);continue}
    p.yaw=input.yaw??p.yaw;p.low=!!input.low
    const x=input.dx||0,z=input.dz||0
-   const speed=(p.low?2.3:input.aim?2.65:input.run?6.8:4.6)/Math.max(1,Math.hypot(x,z))
+   const speed=input.vehicle?10.5:(p.low?2.3:input.aim?2.65:input.run?6.8:4.6)/Math.max(1,Math.hypot(x,z))
    const ox=p.x,oz=p.z
    map.move(p,x*speed*dt,z*speed*dt)
    p.walk+=Math.hypot(p.x-ox,p.z-oz)*3.1
@@ -223,7 +242,17 @@ export function createMatch(map,team,loadout,emit=()=>{},random=Math.random){
   p.slot=slot;p.gun=weapons[slot?5:p.weapon];p.reload=0;p.cooldown=.28
  },use(){
   const p=m.me
-  if(!p.hp||!p.kit||p.reload||p.heal)return
+  if(!p.hp)return
+  if(p.vehicle!==null){
+   const v=m.vehicles[p.vehicle];if(v)v.driver=null;p.vehicle=null;emit('vehicleExit',p);return
+  }
+  if(p.kit&&loadout.kit===0&&p.hp<100){p.kit--;p.heal=1.25;emit('use',p);return}
+  if(p.kit&&loadout.kit===2&&p.ammo.some((a,i)=>a.reserve<weapons[i?5:p.weapon].reserve)){
+   p.kit--;p.ammo.forEach((a,i)=>a.reserve=weapons[i?5:p.weapon].reserve);emit('use',p);return
+  }
+  const near=m.vehicles.find(v=>v.driver===null&&distance(v,p)<4.2&&v.health>0)
+  if(near){const seat=map.nearest({x:near.x+1.15,z:near.z},4);if(seat){p.x=seat.x;p.z=seat.z;near.x=seat.x;near.z=seat.z}p.vehicle=near.id;near.driver=p.id;p.low=false;p.reload=p.heal=0;emit('vehicleEnter',near);return}
+  if(!p.kit||p.reload||p.heal)return
   if(loadout.kit===0){if(p.hp>=100)return;p.heal=1.25}
   else {if(p.ammo.every((a,i)=>a.reserve===weapons[i?5:p.weapon].reserve))return
    p.ammo.forEach((a,i)=>a.reserve=weapons[i?5:p.weapon].reserve)}

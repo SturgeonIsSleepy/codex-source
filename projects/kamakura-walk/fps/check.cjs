@@ -24,6 +24,11 @@ try{
  await p.selectOption('#mode','conquest');await p.click('#deploy');await p.waitForTimeout(700)
  const conquest=await get();assert.equal(conquest.players.length,20);assert.equal(conquest.points.length,7)
  await snap('reports/conquest')
+ await p.keyboard.press('Escape');await p.click('#back')
+ await p.selectOption('#mode','campaign');await p.click('#deploy');await p.waitForTimeout(700)
+ const campaign=await get();assert.equal(campaign.points.length,2)
+ await p.keyboard.press('e');await p.waitForTimeout(220)
+ assert.equal((await get()).players[0].vehicle,0);await snap('reports/campaign-vehicle')
  assert.equal(errors.length,0);console.log('PASS')
 }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})
